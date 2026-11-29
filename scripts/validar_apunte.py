@@ -421,7 +421,24 @@ def publicar(gh: GitHub, pr: dict) -> bool:
         gh.post(f"/repos/{gh.repo}/actions/workflows/publicar.yml/dispatches", {"ref": pr["base"]["ref"]})
     except Exception as e:
         print(f"Aviso: no se pudo relanzar la publicación: {e}")
+    cerrar_pedido(gh, pr)
     return True
+
+
+def cerrar_pedido(gh: GitHub, pr: dict) -> None:
+    """Cierra el issue «Subir/Borrar un apunte» del PR ya fusionado. GitHub no lo cierra solo
+    («Closes #N») cuando quien fusiona es el propio robot."""
+    issue = issue_de_subida(pr)
+    if not issue:
+        return
+    borrado = pr["head"]["ref"].startswith("borrar/")
+    texto = (f"🗑️ Listo: el apunte se borró (PR #{pr['number']})." if borrado else
+             f"🚀 ¡Publicado! Su apunte ya está en el ranking (PR #{pr['number']}). ¡Gracias por compartir!")
+    try:
+        gh.comentar(issue, texto)
+        gh.cerrar_issue(issue)
+    except Exception as e:
+        print(f"Aviso: no se pudo cerrar el issue #{issue}: {e}")
 
 
 def issue_de_subida(pr: dict) -> int | None:

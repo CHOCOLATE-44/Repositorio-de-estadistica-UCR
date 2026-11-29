@@ -85,3 +85,36 @@ class PruebasIssueDelPR(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PruebasCerrarPedido(unittest.TestCase):
+    class GH:
+        repo = "o/r"
+
+        def __init__(self):
+            self.comentarios, self.cerrados = {}, []
+
+        def comentar(self, numero, texto, marcador=None):
+            self.comentarios[numero] = texto
+
+        def cerrar_issue(self, numero, motivo="completed"):
+            self.cerrados.append(numero)
+
+    def pr(self, rama):
+        return {"number": 188, "head": {"ref": rama, "repo": {"full_name": "o/r"}}, "base": {"repo": {"full_name": "o/r"}}}
+
+    def test_publicar_cierra_el_issue_de_subida(self):
+        gh = self.GH()
+        va.cerrar_pedido(gh, self.pr("apunte/issue-187"))
+        self.assertEqual(gh.cerrados, [187])
+        self.assertIn("Publicado", gh.comentarios[187])
+
+    def test_borrado(self):
+        gh = self.GH()
+        va.cerrar_pedido(gh, self.pr("borrar/issue-50"))
+        self.assertIn("se borró", gh.comentarios[50])
+
+    def test_pr_normal_no_toca_issues(self):
+        gh = self.GH()
+        va.cerrar_pedido(gh, self.pr("mi-rama"))
+        self.assertEqual(gh.cerrados, [])
