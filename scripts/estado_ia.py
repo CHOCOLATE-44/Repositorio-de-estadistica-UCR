@@ -10,7 +10,9 @@ Uso:  python scripts/estado_ia.py   (solo vuelve a dibujar el issue; lo corre un
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
 import sys
 from datetime import datetime, timedelta, timezone
@@ -25,6 +27,12 @@ TITULO = "🤖 Estado de la IA (uso de hoy)"
 PACIFICO = ZoneInfo("America/Los_Angeles")
 COSTA_RICA = ZoneInfo("America/Costa_Rica")
 DATOS = re.compile(r"<!-- estado-ia (\{.*?\}) -->", re.S)
+
+
+def huella_clave(clave: str | None = None) -> str | None:
+    """Resumen corto e irreversible de GEMINI_API_KEY: permite saber si cambió la clave sin publicarla."""
+    clave = clave if clave is not None else os.environ.get("GEMINI_API_KEY", "")
+    return hashlib.sha256(clave.strip().encode()).hexdigest()[:10] if clave.strip() else None
 
 
 def dia_de_cuota(ahora: datetime | None = None) -> str:
@@ -51,11 +59,17 @@ def usos(config: dict) -> list[tuple[str, str]]:
     return [(m, " y ".join(u)) for m, u in salida.items()]
 
 
-def combinar(estado: dict, consultas: dict[str, int], agotados: set[str], ahora: datetime | None = None) -> dict:
-    """Suma las consultas nuevas; si cambió el día de la cuota, empieza de cero."""
+def combinar(estado: dict, consultas: dict[str, int], agotados: set[str], ahora: datetime | None = None,
+             clave: str | None = None) -> dict:
+    """Suma las consultas nuevas; si cambió el día de la cuota o la clave de Gemini, empieza de cero.
+
+    `clave` es la huella de la clave en uso (None si esta ejecución no la tiene: entonces se conserva la anterior)."""
     dia = dia_de_cuota(ahora)
-    if estado.get("dia") != dia:
+    clave = clave or estado.get("clave")
+    if estado.get("dia") != dia or clave != estado.get("clave"):
         estado = {"dia": dia, "consultas": {}, "agotados": []}
+    if clave:
+        estado["clave"] = clave
     for modelo, n in consultas.items():
         estado["consultas"][modelo] = estado["consultas"].get(modelo, 0) + n
     estado["agotados"] = sorted(set(estado.get("agotados", [])) | agotados)
@@ -128,7 +142,7 @@ def registrar(gh: GitHub, consultas: dict[str, int], agotados: set[str] = frozen
                 previo = json.loads(m.group(1))
             except json.JSONDecodeError:
                 pass
-    texto = cuerpo(combinar(previo, consultas, set(agotados)), config)
+    texto = cuerpo(combinar(previo, consultas, set(agotados), clave=huella_clave()), config)
     if issue:
         gh.patch(f"/repos/{gh.repo}/issues/{issue['number']}", {"body": texto})
     else:

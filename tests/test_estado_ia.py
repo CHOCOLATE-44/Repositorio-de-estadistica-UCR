@@ -50,6 +50,24 @@ class PruebasEstadoIA(unittest.TestCase):
         # al activarse ya cambió el día de la cuota: lo de antes no se cuenta
         self.assertEqual(estado_ia.combinar(e, {}, set(), despues)["consultas"], {})
 
+    def test_cambio_de_clave_reinicia_el_conteo(self):
+        t = datetime(2026, 10, 2, 15, 0, tzinfo=timezone.utc)
+        vieja, nueva = estado_ia.huella_clave("clave-vieja"), estado_ia.huella_clave("clave-nueva")
+        self.assertNotEqual(vieja, nueva)
+        self.assertEqual(len(vieja), 10)
+        self.assertIsNone(estado_ia.huella_clave("  "))
+        e = estado_ia.combinar({}, {"m": 7}, {"m"}, t, clave=vieja)
+        # sin clave (p. ej. una ejecución que no la tiene) se conserva el conteo y la huella
+        e = estado_ia.combinar(e, {"m": 1}, set(), t)
+        self.assertEqual((e["consultas"], e["clave"]), ({"m": 8}, vieja))
+        e = estado_ia.combinar(e, {"m": 2}, set(), t, clave=nueva)
+        self.assertEqual((e["consultas"], e["agotados"], e["clave"]), ({"m": 2}, [], nueva))
+
+    def test_estado_sin_huella_se_reinicia_con_la_primera_clave(self):
+        t = datetime(2026, 10, 2, 15, 0, tzinfo=timezone.utc)
+        viejo = estado_ia.combinar({}, {"m": 3}, set(), t)  # conteo anterior a guardar la huella
+        self.assertEqual(estado_ia.combinar(viejo, {}, set(), t, clave="abc")["consultas"], {})
+
     def test_usos_agrupa_por_modelo(self):
         config = {"validacion": {"gemini_modelo": "a", "gemini_modelo_votos": "a", "gemini_modelo_preguntas": "b"}}
         self.assertEqual(estado_ia.usos(config), [("a", "Validar apuntes y Revisar votos"), ("b", "Responder preguntas")])

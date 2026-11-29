@@ -23,4 +23,6 @@ jobs:
           python-version: "3.12"
       - env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Solo para notar si cambió la clave (se guarda una huella, nunca la clave); no consulta a Gemini.
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python scripts/estado_ia.py
