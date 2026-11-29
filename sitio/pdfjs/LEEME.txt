@@ -1,0 +1,2 @@
+pdf.js 4.10.38 (build «legacy», compatible con celulares viejos) — https://github.com/mozilla/pdf.js
+Licencia Apache 2.0 (ver LICENSE). Se incluye aquí para no depender de un CDN.

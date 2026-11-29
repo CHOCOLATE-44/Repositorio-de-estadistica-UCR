@@ -16,11 +16,13 @@
   };
 
   function urlGitHub(ruta) { return `https://github.com/${datos.repositorio}${ruta}`; }
-  // PDF e imágenes se sirven desde este mismo sitio (visor del navegador, todas las páginas);
-  // el resto se abre en GitHub.
-  const EN_SITIO = new Set(["pdf", "jpg", "jpeg", "png"]);
+  // PDF e imágenes se abren en el visor del sitio (todas las páginas, también en el celular), que los
+  // lee directo del repositorio: no se copian al sitio, así no cuentan para el límite de GitHub Pages.
+  // El resto se abre en GitHub.
+  const EN_VISOR = new Set(["pdf", "jpg", "jpeg", "png"]);
   function urlAbrir(a) {
-    return EN_SITIO.has(a.formato) ? rutaURL(a.ruta) : urlGitHub(`/blob/${datos.rama}/${rutaURL(a.ruta)}`);
+    return EN_VISOR.has(a.formato) ? `visor.html?${new URLSearchParams({ ruta: a.ruta })}`
+      : urlGitHub(`/blob/${datos.rama}/${rutaURL(a.ruta)}`);
   }
   function urlVotar(a) {
     const p = new URLSearchParams({ template: "puntuar-apunte.yml", title: `Voto: ${a.titulo} (${a.curso})`, apunte: a.ruta });

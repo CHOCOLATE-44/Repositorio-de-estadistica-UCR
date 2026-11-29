@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visor de apuntes</title>
+  <link rel="stylesheet" href="estilos.css">
+  <style>
+    .visor-barra { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+      background: var(--superficie); border-bottom: 1px solid var(--borde); padding: 10px 16px; }
+    .visor-barra h1 { flex: 1 1 100%; order: -1; margin: 0; font-size: 1rem; line-height: 1.3;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .visor-barra .estado { margin-right: auto; }
+    @media (min-width: 700px) { .visor-barra h1 { flex: 1 1 0; order: 0; } .visor-barra .estado { margin-right: 0; } }
+    .visor-barra .estado { color: var(--suave); font-size: .85rem; }
+    .paginas { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 8px 40px; }
+    .paginas canvas, .paginas img { max-width: 100%; height: auto; background: #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .25); border-radius: 2px; }
+    .paginas .hueco { width: min(100%, 900px); background: var(--superficie); border: 1px dashed var(--borde); }
+  </style>
+</head>
+<body>
+  <header class="visor-barra">
+    <a class="boton" href="./">← Ranking</a>
+    <h1 id="titulo">Cargando…</h1>
+    <span class="estado" id="estado"></span>
+    <a class="boton primario" id="descargar" hidden>Descargar</a>
+  </header>
+  <main class="paginas" id="paginas"></main>
+
+  <script type="module">
+    // Lee el apunte directo del repositorio (raw.githubusercontent.com permite leerlo desde otra página)
+    // y lo dibuja con pdf.js: así se ven todas las páginas en cualquier celular y los archivos no se
+    // copian al sitio de GitHub Pages.
+    const $ = (s) => document.querySelector(s);
+    const estado = (t) => { $("#estado").textContent = t; };
+    const ruta = new URLSearchParams(location.search).get("ruta") || "";
+
+    function fallar(texto) {
+      $("#titulo").textContent = "No se pudo abrir el apunte";
+      estado(texto);
+    }
+
+    async function iniciar() {
+      // Solo archivos de la carpeta de apuntes, sin trucos con «..».
+      if (!/^apuntes\/[^/]+\/[^/]+\.(pdf|jpe?g|png)$/i.test(ruta) || ruta.split("/").includes("..")) {
+        return fallar("Enlace no válido.");
+      }
+      let datos;
+      try {
+        datos = await (await fetch("data/puntuaciones.json", { cache: "no-cache" })).json();
+      } catch (e) {
+        return fallar("No se pudieron cargar los datos del sitio.");
+      }
+      const apunte = datos.apuntes.find((a) => a.ruta === ruta);
+      const nombre = apunte ? `${apunte.titulo} · ${apunte.curso}` : ruta.split("/").pop();
+      document.title = `${apunte ? apunte.titulo : "Apunte"} — Visor de apuntes`;
+      $("#titulo").textContent = nombre;
+      const enc = ruta.split("/").map(encodeURIComponent).join("/");
+      const url = `https://raw.githubusercontent.com/${datos.repositorio}/${datos.rama}/${enc}`;
+      const descargar = $("#descargar");
+      descargar.href = `https://github.com/${datos.repositorio}/raw/${datos.rama}/${enc}`;
+      descargar.hidden = false;
+
+      if (!/\.pdf$/i.test(ruta)) {
+        const img = new Image();
+        img.alt = nombre;
+        img.onload = () => estado("");
+        img.onerror = () => fallar("No se pudo cargar la imagen.");
+        img.src = url;
+        $("#paginas").append(img);
+        estado("Cargando…");
+        return;
+      }
+
+      estado("Descargando…");
+      const pdfjs = await import("./pdfjs/pdf.min.mjs");
+      pdfjs.GlobalWorkerOptions.workerSrc = "./pdfjs/pdf.worker.min.mjs";
+      let pdf;
+      try {
+        pdf = await pdfjs.getDocument({ url, isEvalSupported: false }).promise;
+      } catch (e) {
+        return fallar("No se pudo leer el PDF. Pruebe con «Descargar».");
+      }
+      estado(`${pdf.numPages} página${pdf.numPages === 1 ? "" : "s"}`);
+
+      // Un hueco por página; cada una se dibuja al acercarse a la pantalla (ahorra memoria en el celular).
+      const contenedor = $("#paginas");
+      const primera = await pdf.getPage(1);
+      const proporcion = primera.getViewport({ scale: 1 }).height / primera.getViewport({ scale: 1 }).width;
+      const huecos = [];
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const h = document.createElement("div");
+        h.className = "hueco";
+        h.style.aspectRatio = `1 / ${proporcion}`;
+        h.dataset.pagina = n;
+        contenedor.append(h);
+        huecos.push(h);
+      }
+      const dibujar = async (hueco) => {
+        const pagina = await pdf.getPage(Number(hueco.dataset.pagina));
+        const ancho = Math.min(contenedor.clientWidth - 16, 900);
+        const base = pagina.getViewport({ scale: 1 });
+        const escala = (ancho / base.width) * Math.min(window.devicePixelRatio || 1, 2);
+        const vista = pagina.getViewport({ scale: escala });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.floor(vista.width);
+        canvas.height = Math.floor(vista.height);
+        canvas.style.width = `${ancho}px`;
+        await pagina.render({ canvasContext: canvas.getContext("2d"), viewport: vista }).promise;
+        hueco.replaceWith(canvas);
+      };
+      const observador = new IntersectionObserver((entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) {
+            observador.unobserve(e.target);
+            dibujar(e.target).catch(() => {});
+          }
+        }
+      }, { rootMargin: "800px 0px" });
+      huecos.forEach((h) => observador.observe(h));
+    }
+    iniciar();
+  </script>
+</body>
+</html>
