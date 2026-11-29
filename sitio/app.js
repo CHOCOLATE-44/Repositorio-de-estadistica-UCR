@@ -81,15 +81,19 @@
     return e.consulta.limite ? lista.slice(0, e.consulta.limite) : lista;
   }
 
+  const POR_CURSO = 3;
+
   function tarjeta(a) {
     const n = $("#tpl-apunte").content.cloneNode(true);
     n.querySelector(".titulo").textContent = a.titulo;
     n.querySelector(".sigla").textContent = a.curso;
     n.querySelector(".autor").textContent = a.autor;
     n.querySelector(".fecha").textContent = fechaCorta(a.fecha);
-    n.querySelector(".formato").textContent = a.formato.toUpperCase();
-    n.querySelector(".estrellas").textContent = estrellas(a.promedio);
-    n.querySelector(".valor").textContent = a.votos ? `${a.promedio.toFixed(1)} · ${a.votos} voto${a.votos === 1 ? "" : "s"}` : "Sin votos";
+    const mb = a.tamano_kb / 1024;
+    n.querySelector(".formato").textContent =
+      `${a.formato.toUpperCase()} · ${mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, a.tamano_kb)} KB`}`;
+    n.querySelector(".estrellas").textContent = a.votos ? estrellas(a.promedio) : "";
+    n.querySelector(".valor").textContent = a.votos ? `${a.promedio.toFixed(1)} · ${a.votos} voto${a.votos === 1 ? "" : "s"}` : "Sin votos aún";
     n.querySelector(".puntaje").title = a.votos ? `Promedio ${a.promedio} de ${a.votos} votos` : "Aún no tiene votos";
     n.querySelector(".abrir").href = urlAbrir(a);
     n.querySelector(".puntuar").href = urlVotar(a);
@@ -136,19 +140,30 @@
       ? `${mejor.votos ? "El mejor puntuado" : "No hay votos todavía; el primero de la lista"} es «${mejor.titulo}»` +
         (mejor.votos ? ` (${mejor.promedio.toFixed(1)} ★, ${mejor.votos} voto${mejor.votos === 1 ? "" : "s"}).` : ".")
       : `${lista.length} apunte${lista.length === 1 ? "" : "s"}` +
-        (lista.length !== datos.apuntes.length ? ` (de ${datos.apuntes.length})` : "");
+        (lista.length !== datos.apuntes.length ? ` (de ${datos.apuntes.length})` : "") +
+        (!e.curso && !f.texto.value.trim() ? ` · se muestran los ${POR_CURSO} mejores de cada curso; elija un curso para ver todos.` : "");
 
     if (!lista.length) {
       const d = document.createElement("div");
       d.className = "vacio";
-      d.innerHTML = datos.apuntes.length ? "Ningún apunte coincide con los filtros." :
-        `Todavía no hay apuntes. <a href="${urlGitHub("/issues/new?template=subir-apunte.yml")}">¡Suba el primero!</a>`;
+      const cursoSolo = e.curso && !f.texto.value.trim() && datos.cursos.find((c) => c.sigla === e.curso);
+      if (cursoSolo && !datos.apuntes.some((a) => a.curso === e.curso)) {
+        const p = new URLSearchParams({ template: "subir-apunte.yml", curso: `${cursoSolo.sigla} — ${cursoSolo.nombre}` });
+        d.innerHTML = `Todavía no hay apuntes de ${cursoSolo.sigla} ${cursoSolo.nombre}. `
+          + `<a href="${urlGitHub(`/issues/new?${p}`)}" target="_blank" rel="noopener">¡Suba el primero!</a>`;
+      } else {
+        d.innerHTML = datos.apuntes.length ? "Ningún apunte coincide con los filtros." :
+          `Todavía no hay apuntes. <a href="${urlGitHub("/issues/new?template=subir-apunte.yml")}">¡Suba el primero!</a>`;
+      }
       cont.append(d);
       return;
     }
     // Con "Todos los cursos" se agrupa por curso (en orden del plan de estudios).
     const grupos = e.curso ? [[datos.cursos.find((c) => c.sigla === e.curso), lista]]
       : datos.cursos.map((c) => [c, lista.filter((a) => a.curso === c.sigla)]).filter(([, l]) => l.length);
+    // Mirando todos los cursos sin buscar nada: solo los mejores de cada curso, para no mostrar
+    // un muro de cientos de apuntes. «Ver todos» filtra por ese curso.
+    const resumido = !e.curso && !f.texto.value.trim();
     for (const [curso, items] of grupos) {
       const sec = document.createElement("section");
       sec.className = "grupo";
@@ -158,7 +173,20 @@
       s.textContent = `· ciclo ${curso.ciclo}`;
       h.append(s);
       sec.append(h);
-      for (const a of items) sec.append(tarjeta(a));
+      const visibles = resumido ? items.slice(0, POR_CURSO) : items;
+      for (const a of visibles) sec.append(tarjeta(a));
+      if (visibles.length < items.length) {
+        const ver = document.createElement("button");
+        ver.type = "button";
+        ver.className = "boton ver-todos";
+        ver.textContent = `Ver los ${items.length} apuntes de ${curso.sigla} →`;
+        ver.addEventListener("click", () => {
+          f.curso.value = curso.sigla;
+          pintar();
+          window.scrollTo({ top: $("#resumen").offsetTop - 12, behavior: "smooth" });
+        });
+        sec.append(ver);
+      }
       cont.append(sec);
     }
   }
@@ -261,7 +289,7 @@
       const r = await fetch("data/puntuaciones.json", { cache: "no-cache" });
       datos = await r.json();
     } catch (e) {
-      $("#resumen").textContent = "No se pudieron cargar los datos. Intenta recargar la página.";
+      $("#resumen").textContent = "No se pudieron cargar los datos. Intente recargar la página.";
       return;
     }
     let ciclo = null, grupo = null;
@@ -278,6 +306,12 @@
     $("#generado").textContent = `Datos actualizados: ${new Date(datos.generado).toLocaleString("es-CR")}`;
     leerURL();
     for (const el of Object.values(f)) el.addEventListener("input", pintar);
+    const masFiltros = $("#mas-filtros");
+    masFiltros.addEventListener("click", () => {
+      const abierto = $(".filtros").classList.toggle("abiertos");
+      masFiltros.setAttribute("aria-expanded", abierto);
+      masFiltros.textContent = abierto ? "Menos filtros" : "Más filtros";
+    });
     pintar();
     pintarContribuyentes();
     pintarEstadoIA();

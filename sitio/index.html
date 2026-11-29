@@ -11,7 +11,7 @@
   <header class="cabecera">
     <div class="contenedor">
       <h1>Repositorio carrera de Estadística UCR</h1>
-      <p class="sub">Apuntes hechos por estudiantes, puntuados por estudiantes. Ve directo a los mejores.</p>
+      <p class="sub">Apuntes hechos por estudiantes, puntuados por estudiantes. Vaya directo a los mejores.</p>
       <nav class="acciones">
         <a class="boton primario" id="btn-subir" href="#">Subir un apunte</a>
         <a class="boton" href="#contribuyentes">🏆 Contribuyentes</a>
@@ -38,7 +38,8 @@
       <label>Curso
         <select id="f-curso"><option value="">Todos los cursos</option></select>
       </label>
-      <label>Puntuación
+      <button type="button" class="boton mas-filtros" id="mas-filtros" aria-expanded="false">Más filtros</button>
+      <label class="secundario">Puntuación
         <select id="f-min">
           <option value="0">Cualquiera</option>
           <option value="4.5">4.5 ★ o más</option>
@@ -47,10 +48,10 @@
           <option value="-1">Sin votos todavía</option>
         </select>
       </label>
-      <label>Subido desde
+      <label class="secundario">Subido desde
         <input type="date" id="f-fecha">
       </label>
-      <label>Ordenar por
+      <label class="secundario">Ordenar por
         <select id="f-orden">
           <option value="ranking">Mejor puntuados</option>
           <option value="votos">Más votados</option>
@@ -77,7 +78,7 @@
     <section id="como-funciona" class="info">
       <h2>¿Cómo funciona?</h2>
       <ol>
-        <li><strong>Leer:</strong> abra cualquier apunte con «Abrir». No necesita cuenta.</li>
+        <li><strong>Leer:</strong> abra cualquier apunte con «Ver». No necesita cuenta.</li>
         <li><strong>Buscar o preguntar:</strong> escriba como habla: «mejor apunte de regresión», «DOE con más de 4 estrellas»,
           «top 3 de muestreo», «series de tiempo de este año». Para preguntas más abiertas, use «Pregúntele a la IA».</li>
         <li><strong>Puntuar:</strong> pulse «Puntuar», elija de 1 a 5 estrellas y <em>explique por qué</em>.
@@ -96,16 +97,16 @@
     <article class="apunte">
       <div class="apunte-principal">
         <h3 class="titulo"></h3>
-        <p class="meta"><span class="sigla"></span> · <span class="autor"></span> · <span class="fecha"></span> · <span class="formato"></span></p>
+        <p class="meta"><span class="sigla"></span> · <span class="autor"></span> · <span class="fecha"></span> · <span class="formato"></span>
+          · <a class="borrar" target="_blank" rel="noopener" title="Solo quien lo subió (o un mantenedor) puede borrarlo">Borrar</a></p>
       </div>
       <div class="puntaje">
         <span class="estrellas" aria-hidden="true"></span>
         <span class="valor"></span>
       </div>
       <div class="botones">
-        <a class="boton primario abrir" target="_blank" rel="noopener">Abrir</a>
+        <a class="boton primario abrir" target="_blank" rel="noopener">Ver</a>
         <a class="boton puntuar" target="_blank" rel="noopener">Puntuar</a>
-        <a class="boton borrar" target="_blank" rel="noopener" title="Solo quien lo subió puede borrarlo">Borrar</a>
       </div>
       <details class="opiniones">
         <summary></summary>
