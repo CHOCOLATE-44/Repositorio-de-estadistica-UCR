@@ -7,13 +7,18 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from comun import CARPETA_APUNTES, RAIZ, GitHub, cargar_config, curso_por_carpeta, cargar_cursos
+from comun import CARPETA_APUNTES, RAIZ, GitHub, cargar_config, curso_por_carpeta, cargar_cursos, slug
 
 NOREPLY = re.compile(r"^(?:\d+\+)?([A-Za-z0-9-]+)@users\.noreply\.github\.com$")
 
 
-def titulo_desde_archivo(nombre: str) -> str:
-    base = re.sub(r"[-_]+", " ", Path(nombre).stem).strip()
+def titulo_desde_archivo(nombre: str, autor: str | None = None) -> str:
+    """«resumen-parcial-1-ana-2.pdf» → «Resumen parcial 1». El robot agrega el usuario de quien
+    subió el archivo al nombre (y un número si se repite); en el título sobra, ya se muestra aparte."""
+    base = Path(nombre).stem
+    if autor:
+        base = re.sub(rf"[-_]{re.escape(slug(autor, 30))}(?:-\d+)?$", "", base, flags=re.I) or base
+    base = re.sub(r"[-_]+", " ", base).strip()
     return base[:1].upper() + base[1:]
 
 
@@ -78,7 +83,7 @@ def listar_apuntes(gh: GitHub | None = None) -> list[dict]:
             "ruta": ruta,
             "curso": curso["sigla"],
             "carpeta": curso["carpeta"],
-            "titulo": titulo_desde_archivo(archivo.name),
+            "titulo": titulo_desde_archivo(archivo.name, login or alta.get("nombre")),
             "formato": archivo.suffix.lower().lstrip("."),
             "tamano_kb": round(archivo.stat().st_size / 1024),
             "fecha": fecha,

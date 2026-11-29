@@ -3,46 +3,67 @@
 Apuntes de los cursos del **Bachillerato en Estadística (plan 02) de la Universidad de Costa Rica**,
 hechos por estudiantes y **puntuados por la comunidad**, para que quien llegue después vaya directo a los mejores.
 
-**👉 Ranking de apuntes:** https://chocolate-44.github.io/Repositorio-de-estadistica-UCR/
+## 👉 [Ver los apuntes](https://chocolate-44.github.io/Repositorio-de-estadistica-UCR/)
 
-## ¿Cómo participar?
+No necesita cuenta para leer. Elija su curso y pulse **«Ver»**: los PDF se abren con todas sus páginas,
+también en el celular.
 
-| Para… | ¿Se necesita Git? | Cómo |
+## ¿Qué quiere hacer?
+
+| Quiero… | Cómo | ¿Necesito cuenta de GitHub? |
 |---|---|---|
-| **Leer** apuntes | No, ni cuenta | Abra el ranking y pulse «Abrir». |
-| **Buscar o preguntar** | No | Escriba en el buscador: «mejor apunte de regresión», «DOE con más de 4 estrellas». |
-| **Puntuar** un apunte | No (solo cuenta gratis de GitHub) | Pulse «Puntuar», elija 1–5 ★ y **explique por qué** (obligatorio). |
-| **Subir** un apunte | No | Pulse «Subir un apunte», elija el curso y arrastre su archivo (PDF, Word, PowerPoint, fotos, R Markdown, HTML…). |
-| Subir por Pull Request | Sí | Ver [CONTRIBUIR.md](CONTRIBUIR.md). |
+| 📖 **Leer o descargar** apuntes | Entre a la [página de apuntes](https://chocolate-44.github.io/Repositorio-de-estadistica-UCR/) y pulse «Ver». | No |
+| 🔎 **Buscar** | Escriba como habla en el buscador de la página: «mejor apunte de regresión», «DOE con más de 4 estrellas». | No |
+| 📤 **Subir** un apunte, examen o presentación | [Formulario «Subir un apunte»](https://github.com/CHOCOLATE-44/Repositorio-de-estadistica-UCR/issues/new?template=subir-apunte.yml): elija el curso y arrastre el archivo (PDF, Word, PowerPoint, fotos, R Markdown…). Si coincide con el curso, **se publica solo** en unos minutos. | Sí (gratis) |
+| ⭐ **Puntuar** un apunte | Botón «Puntuar» en la página: de 1 a 5 estrellas y **explique por qué** (obligatorio). | Sí (gratis) |
+| ❓ **Preguntar** a la IA | [Formulario «Preguntar»](https://github.com/CHOCOLATE-44/Repositorio-de-estadistica-UCR/issues/new?template=preguntar.yml): «¿qué me sirve para repasar ANOVA?». | Sí (gratis) |
+| 🗑️ **Borrar** un apunte suyo | Enlace «Borrar» debajo del apunte en la página. Solo quien lo subió puede hacerlo. | Sí (gratis) |
+
+La cuenta de GitHub se crea gratis en [github.com/signup](https://github.com/signup); no hace falta saber
+programar ni usar Git.
+
+### Preguntas frecuentes
+- **¿Se pueden subir exámenes?** Sí. Si es de un profesor (o son sus presentaciones), pídale permiso antes.
+- **¿Por qué rechazaron mi apunte?** El robot lo compara con la carta al estudiante del curso. Si el tema
+  sí es del curso, responda `/contenido-nuevo` en su issue; si se equivocó de curso, responda
+  `/curso XS-0000` con la sigla correcta. Detalles en [CONTRIBUIR.md](CONTRIBUIR.md).
+- **Tengo fotos del cuaderno.** Mejor escanéelas a PDF con el celular; si sube fotos, súbalas todas en el
+  mismo formulario y en orden: el robot las une en un solo PDF.
+- **¿Cuánto falta para que la IA se reinicie?** Mírelo en el recuadro «🤖 Estado de la IA» de la página.
+
+---
+
+## Para mantenedores
 
 Cada apunte que se sube pasa por una **validación automática** que comprueba que su contenido
 corresponde al curso de la carpeta, comparándolo con la **carta al estudiante** del curso
-(extracción de texto → OCR si es escaneado o a mano → Gemini de Google).
+(extracción de texto → OCR si es escaneado o a mano → Gemini de Google). Los PDF se comprimen solos
+al subirlos. Subir por Pull Request (con Git): ver [CONTRIBUIR.md](CONTRIBUIR.md).
 
-## Estructura
+### Estructura
 
 ```
 apuntes/
   XS-0124-analisis-exploratorio-de-datos/
   XS-2130-modelos-de-regresion-aplicados/
   XS-3150-diseno-de-experimentos/
-  …                         ← una carpeta por curso (31), creadas desde cursos.json
+  …                         ← una carpeta por curso (32), creadas desde cursos.json
 cursos.json                 ← catálogo de cursos: sigla, nombre y temas
 config.json                 ← reglas de votos, validación y ranking
 cartas/                     ← cartas al estudiante: los apuntes se comparan con su temario
-sitio/                      ← página del ranking (HTML/JS sin dependencias)
+sitio/                      ← página del ranking y visor de PDF (HTML/JS, sin compilar)
 scripts/                    ← validación de apuntes y votos, construcción del sitio
-.github/ISSUE_TEMPLATE/     ← formularios «Puntuar», «Subir un apunte» y «Preguntar»
+.github/ISSUE_TEMPLATE/     ← formularios «Subir», «Puntuar», «Borrar» y «Preguntar»
 .github/workflows/          ← automatizaciones
 docs/                       ← decisiones de diseño y guía del mantenedor
 ```
 
-## Cursos incluidos
+### Cursos incluidos
 Todos los cursos propios del plan 02 (XS), las matemáticas del plan (MA-0001 Precálculo, MA-0155,
 MA-1004, MA-1023) e Inglés para Estadística (LM-3039 a LM-3042). No se incluyen cursos de formación
 general (humanidades, arte, deporte, repertorio, seminarios de realidad nacional) ni optativos.
 
-## Cómo funciona por dentro
+### Cómo funciona por dentro
 
 ```
  Subir apunte ──► PR ──► [Validar apuntes] texto del archivo → OCR Tesseract → Gemini ──► comentario en el PR
@@ -58,10 +79,11 @@ general (humanidades, arte, deporte, repertorio, seminarios de realidad nacional
 - Ranking: promedio bayesiano para que pocos votos no dominen; se muestra el promedio real.
 - Datos públicos: `…/data/puntuaciones.json` en el sitio.
 
-## Mantenimiento
+### Mantenimiento
 Guía de puesta en marcha y tareas habituales: [docs/configuracion.md](docs/configuracion.md).
 Preguntas en lenguaje natural: [docs/fase-4-consultas.md](docs/fase-4-consultas.md).
 
 ## Licencia de los apuntes
 Cada apunte pertenece a su autor(a). Al subirlo, usted acepta que se publique aquí para uso educativo.
-No suba exámenes ni material que el profesorado haya pedido no compartir.
+Se pueden subir exámenes, prácticas y quices; si el material es de un profesor (o son sus presentaciones),
+pídale permiso antes. No suba material que el profesorado haya pedido no compartir.
