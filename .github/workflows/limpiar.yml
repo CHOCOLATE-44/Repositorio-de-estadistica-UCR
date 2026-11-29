@@ -1,0 +1,32 @@
+name: Limpieza semanal
+
+# Cierra los issues de subidas ya publicadas o abandonadas, los PR rechazados sin
+# actividad y borra ramas sobrantes. Ver scripts/limpiar.py.
+on:
+  schedule:
+    - cron: "37 9 * * 1"   # lunes, 3:37 a. m. en Costa Rica
+  workflow_dispatch:
+    inputs:
+      simular:
+        description: Solo mostrar lo que haría, sin cambiar nada
+        type: boolean
+        default: false
+
+permissions:
+  contents: write        # borrar ramas
+  pull-requests: write
+  issues: write
+
+jobs:
+  limpiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SIMULAR: ${{ inputs.simular && '--simular' || '' }}
+        run: python scripts/limpiar.py $SIMULAR
