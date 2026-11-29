@@ -54,8 +54,9 @@ code, kbd { font: .88em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
 .barra-sup { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--superficie) 88%, transparent);
   backdrop-filter: blur(8px); border-bottom: 1px solid var(--borde); }
 .barra-sup-int { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 56px; }
-.marca { font-weight: 700; color: var(--texto); text-decoration: none; white-space: nowrap; }
-.nav { display: flex; gap: 4px; overflow-x: auto; }
+.marca { font-weight: 700; color: var(--texto); text-decoration: none; white-space: nowrap; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; }
+.nav { display: flex; gap: 4px; flex: none; }
 .nav a { color: var(--suave); text-decoration: none; font-size: .92rem; font-weight: 500; padding: 6px 10px;
   border-radius: 8px; white-space: nowrap; }
 .nav a:hover { color: var(--texto); background: var(--superficie-2); }
@@ -88,7 +89,8 @@ code, kbd { font: .88em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
   transition: border-color .15s, transform .15s; }
 .accion:hover { border-color: var(--acento); transform: translateY(-2px); }
 .accion .icono { font-size: 1.5rem; line-height: 1; }
-.accion strong { display: block; font-size: .98rem; }
+.accion { min-width: 0; }
+.accion strong { display: block; font-size: .98rem; overflow-wrap: anywhere; }
 .accion small { display: block; color: var(--suave); font-size: .8rem; line-height: 1.35; margin-top: 2px; }
 .accion.destacada { background: var(--acento-suave); border-color: var(--acento); }
 
@@ -211,6 +213,9 @@ code, kbd { font: .88em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
 .pie p { margin: 4px 0; }
 
 /* Celular */
+@media (max-width: 860px) {
+  .nav a:not([href="#guia"]):not(#nav-github) { display: none; }
+}
 @media (max-width: 760px) {
   .acciones-rapidas { grid-template-columns: 1fr 1fr; }
 }
