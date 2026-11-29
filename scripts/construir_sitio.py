@@ -80,12 +80,28 @@ def calcular_datos() -> dict:
     }
 
 
+ARCHIVOS_VERSIONADOS = ("estilos.css", "consulta.js", "app.js")
+
+
+def versionar(html: str, version: str) -> str:
+    """Agrega ?v=<versión> a los estilos y scripts para que el navegador no mezcle una página nueva con
+    archivos viejos guardados en su caché (GitHub Pages permite guardarlos 10 minutos)."""
+    for nombre in ARCHIVOS_VERSIONADOS:
+        html = html.replace(f'href="{nombre}"', f'href="{nombre}?v={version}"')
+        html = html.replace(f'src="{nombre}"', f'src="{nombre}?v={version}"')
+    return html
+
+
 def main():
     datos = calcular_datos()
     salida = RAIZ / "_site"
     if salida.exists():
         shutil.rmtree(salida)
     shutil.copytree(RAIZ / "sitio", salida)
+    version = (os.environ.get("GITHUB_SHA") or datos["generado"])[:12]
+    version = "".join(c for c in version if c.isalnum())
+    for pagina in salida.glob("*.html"):
+        pagina.write_text(versionar(pagina.read_text(encoding="utf-8"), version), encoding="utf-8")
     (salida / "data").mkdir(exist_ok=True)
     (salida / "data" / "puntuaciones.json").write_text(json.dumps(datos, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"Sitio generado: {len(datos['apuntes'])} apuntes, {sum(a['votos'] for a in datos['apuntes'])} votos válidos.")
