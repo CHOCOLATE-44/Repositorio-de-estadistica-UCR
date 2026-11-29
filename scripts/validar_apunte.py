@@ -512,6 +512,9 @@ def validar_pr(numero: int) -> int:
                 notas.append(f"`{original}` → `{ruta}` ({quien}): renombrar hace que el apunte pierda sus votos.")
             else:
                 notas.append(f"`{ruta}` se reemplaza por una nueva versión ({quien}); conserva sus votos.")
+                if mantenedor:  # p. ej. la versión comprimida de un apunte ya validado: no gasta cuota de la IA
+                    veredictos.append(Veredicto(str(ruta), True, "Reemplazo hecho por un mantenedor; no se vuelve a validar."))
+                    continue
 
         destino = trabajo / ruta.name
         try:

@@ -93,6 +93,14 @@ class PruebasPR(unittest.TestCase):
         self.assertEqual(codigo, 0)
         self.assertEqual(gh.estados[-1]["state"], "success")
 
+    def test_mantenedor_reemplaza_sin_revalidar(self):
+        gh = GitHubFalso("dueño", "OWNER", self.modificado())
+        with mock.patch.object(va, "GitHub", return_value=gh), \
+             mock.patch.object(va, "autor_de", return_value="ana"), \
+             mock.patch.object(va, "validar_archivo") as validar:
+            self.assertEqual(va.validar_pr(1), 0)
+        validar.assert_not_called()
+
     def test_otro_elimina_rechazado_y_propietario_aceptado(self):
         borrar = [{"filename": RUTA, "status": "removed", "raw_url": "u"}]
         self.assertEqual(correr("beto", "NONE", borrar)[0], 1)

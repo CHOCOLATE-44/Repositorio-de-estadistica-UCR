@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from comprimir import comprimir_pdf  # noqa: E402
 from comun import (CARPETA_APUNTES, RAIZ, GitHub, cargar_config, cargar_cursos,  # noqa: E402
                    curso_por_sigla, escribir_salida, leer_formulario, slug)
 
@@ -187,6 +188,10 @@ def main():
             destino = carpeta / f"{base}-{i}{ext}"
             i += 1
         destino.write_bytes(datos)
+        if ext == ".pdf":  # escaneos y fotos pesan mucho: se comprimen sin perder legibilidad
+            antes, despues = comprimir_pdf(destino)
+            if despues < antes:
+                print(f"Comprimido {destino.name}: {antes / 1e6:.1f} MB → {despues / 1e6:.1f} MB")
         rutas.append(destino.relative_to(RAIZ).as_posix())
 
     escribir_salida("ok", "true")
