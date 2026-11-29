@@ -39,11 +39,16 @@ class PruebasTitulos(unittest.TestCase):
         self.assertEqual(embellecer_titulo("Resumen para el exmaen 1"), "Resumen para el examen 1")
         self.assertEqual(embellecer_titulo("Lab no 3 intervalos"), "Lab n.º 3 intervalos")
         self.assertEqual(embellecer_titulo("Ejercicios de razon de cambio"), "Ejercicios de razón de cambio")
+        # Títulos escritos a mano: se respetan mayúsculas y tildes ya puestas, solo se agregan las que faltan.
+        self.assertEqual(embellecer_titulo("Resumen para el examen 2 de regresion"), "Resumen para el examen 2 de regresión")
+        self.assertEqual(embellecer_titulo("Examen 3 modelos de regresión aplicados"), "Examen 3 modelos de regresión aplicados")
+        self.assertEqual(embellecer_titulo("Guía de Probabilidad: ANOVA y Regresion"), "Guía de Probabilidad: ANOVA y Regresión")
 
     def test_tipo(self):
         self.assertEqual(tipo_de("Práctica para examen 02"), "Práctica")
         self.assertEqual(tipo_de("Fórmulas examen parcial 1"), "Resumen")
         self.assertEqual(tipo_de("Quiz 3 I-2026"), "Quiz")
+        self.assertEqual(tipo_de("Forro de teoría para el segundo examen"), "Resumen")
         self.assertEqual(tipo_de("Laboratorio de morbilidad"), "Laboratorio")
         self.assertEqual(tipo_de("Solución parcial III 2025"), "Examen")
         self.assertIsNone(tipo_de("Supuestos"))

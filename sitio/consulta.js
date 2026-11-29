@@ -39,7 +39,7 @@
     ["Examen", "examen|examenes|parcial|parciales|ampliacion|ampliaciones|reposicion|reposiciones"],
     ["Laboratorio", "lab|labs|laboratorio|laboratorios"],
     ["Práctica", "practica|practicas|ejercicios|listas|lista de ejercicios|tareas"],
-    ["Resumen", "resumen|resumenes|formulario|formularios|formulas"],
+    ["Resumen", "resumen|resumenes|formulario|formularios|formulas|forro|forros"],
     ["Clase", "clase|clases|notas de clase|presentacion|presentaciones|diapositivas"],
   ];
 

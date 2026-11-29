@@ -32,7 +32,14 @@ TILDES = {w.replace("á", "a").replace("é", "e").replace("í", "i").replace("ó
     método métodos módulo número números optimización parámetro parámetros pirámides población práctica prácticas
     probabilístico probabilísticos programación razón regresión reposición resolución revisión sesión solución
     soluciones técnica técnicas teoría último última versión logística logísticas aplicación aplicaciones
-    proyección proyecciones fecundación evaluación selección regresión simulación inferencia""".split()}
+    proyección proyecciones fecundación evaluación selección simulación códigos comparación comparaciones
+    categórico categóricos categórica categóricas diagnóstico diagnósticos mínimo mínimos máximo máximos
+    teórico teórica teóricos período términos término índice índices cronológico
+    económica económico geométrica geométrico aritmética numérico numérica estadísticamente
+    sección secciones canónica canónico bibliografía metodología específico específicos
+    óptimo óptima histórico paramétrica paramétricas paramétrico acumulación
+    deducción inducción condición condiciones aproximación asintótica asintótico estocástico estocásticos
+    explicación interpretación transformación rápido fácil difícil útil""".split()}
 ERRATAS = {"exmaen": "examen", "examne": "examen", "enunuciado": "enunciado", "solucon": "solución"}
 ROMANOS = {"i": "I", "ii": "II", "iii": "III", "iv": "IV", "v": "V"}
 
@@ -63,7 +70,7 @@ TIPOS = [
     ("Examen", r"examen\w*|exam|parcial\w*|ampliaci[oó]n|reposici[oó]n|solucionario|final"),
     ("Laboratorio", r"lab|labs|laboratorio\w*"),
     ("Práctica", r"pr[aá]ctica\w*|practice|ejercicio\w*|lista|listas|gu[ií]a|tarea\w*|problemas?"),
-    ("Resumen", r"resumen\w*|f[oó]rmulas?|formulario|compacto|cheat\w*|repaso"),
+    ("Resumen", r"resumen\w*|f[oó]rmulas?|formulario|compacto|cheat\w*|repaso|forros?"),
     ("Clase", r"clase\w*|notas|apuntes|tema|cap[ií]tulo|presentaci[oó]n\w*|diapositivas|lecci[oó]n"),
 ]
 
@@ -143,8 +150,9 @@ def listar_apuntes(gh: GitHub | None = None) -> list[dict]:
         fecha = alta.get("fecha") or datetime.fromtimestamp(archivo.stat().st_mtime, timezone.utc).isoformat()
         # El título que escribió quien lo subió (si el commit lo trae y subió un solo archivo);
         # si no, se reconstruye desde el nombre del archivo.
-        titulo = (alta.get("titulo") if alta.get("archivos") == 1 else "") or \
-            embellecer_titulo(titulo_desde_archivo(archivo.name, login or alta.get("nombre")))
+        # (a los dos se les ponen las tildes que falten: «regresion» → «regresión»).
+        titulo = embellecer_titulo((alta.get("titulo") if alta.get("archivos") == 1 else "")
+                                   or titulo_desde_archivo(archivo.name, login or alta.get("nombre")))
         formato = archivo.suffix.lower().lstrip(".")
         apuntes.append({
             "ruta": ruta,
