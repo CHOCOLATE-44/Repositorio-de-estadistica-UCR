@@ -92,6 +92,20 @@ def versionar(html: str, version: str) -> str:
     return html
 
 
+def datos_para_compartir(html: str, url_sitio: str, apuntes: int, cursos: int) -> str:
+    """WhatsApp, Telegram y Facebook no ejecutan JavaScript: leen las etiquetas og:* tal cual.
+    La imagen necesita una dirección completa y la descripción lleva las cifras del momento."""
+    if url_sitio:
+        html = html.replace('content="compartir.png"', f'content="{url_sitio}compartir.png"')
+        html = html.replace('<meta property="og:type"', f'<meta property="og:url" content="{url_sitio}">\n  <meta property="og:type"', 1)
+    if apuntes:
+        html = html.replace(
+            'content="Resúmenes, exámenes y notas de clase de la carrera, hechos y puntuados por estudiantes."',
+            f'content="{apuntes} apuntes de {cursos} cursos: resúmenes, exámenes y notas de clase, '
+            'hechos y puntuados por estudiantes."')
+    return html
+
+
 def main():
     datos = calcular_datos()
     salida = RAIZ / "_site"
@@ -100,8 +114,12 @@ def main():
     shutil.copytree(RAIZ / "sitio", salida)
     version = (os.environ.get("GITHUB_SHA") or datos["generado"])[:12]
     version = "".join(c for c in version if c.isalnum())
+    repo = datos["repositorio"]
+    url_sitio = f"https://{repo.split('/')[0].lower()}.github.io/{repo.split('/')[1]}/" if "/" in repo else ""
+    n_cursos = len({a["curso"] for a in datos["apuntes"]})
     for pagina in salida.glob("*.html"):
-        pagina.write_text(versionar(pagina.read_text(encoding="utf-8"), version), encoding="utf-8")
+        html = versionar(pagina.read_text(encoding="utf-8"), version)
+        pagina.write_text(datos_para_compartir(html, url_sitio, len(datos["apuntes"]), n_cursos), encoding="utf-8")
     (salida / "data").mkdir(exist_ok=True)
     (salida / "data" / "puntuaciones.json").write_text(json.dumps(datos, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"Sitio generado: {len(datos['apuntes'])} apuntes, {sum(a['votos'] for a in datos['apuntes'])} votos válidos.")

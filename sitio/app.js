@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const $ = (s) => document.querySelector(s);
-  const f = { texto: $("#f-texto"), curso: $("#f-curso"), min: $("#f-min"), fecha: $("#f-fecha"), orden: $("#f-orden") };
+  const f = { texto: $("#f-texto"), curso: $("#f-curso"), tipo: $("#f-tipo"), min: $("#f-min"), fecha: $("#f-fecha"), orden: $("#f-orden") };
   let datos = null;
 
   const sinTildes = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -51,6 +51,7 @@
     return {
       consulta: c,
       curso: c.curso || f.curso.value,
+      tipo: c.tipo || f.tipo.value,
       sinVotos: !c.min && minCtrl === -1,
       min: c.min || (minCtrl > 0 ? { valor: minCtrl, estricto: false } : null),
       minVotos: c.minVotos,
@@ -64,6 +65,7 @@
     const q = e.texto.split(" ").filter(Boolean);
     let lista = datos.apuntes.filter((a) => {
       if (e.curso && a.curso !== e.curso) return false;
+      if (e.tipo && a.tipo !== e.tipo) return false;
       if (e.sinVotos && a.votos > 0) return false;
       if (e.min && (a.promedio == null || (e.min.estricto ? a.promedio <= e.min.valor : a.promedio < e.min.valor))) return false;
       if (e.minVotos && a.votos < e.minVotos) return false;
@@ -89,6 +91,7 @@
   }
 
   const POR_CURSO = 3;
+  const ICONOS_TIPO = { Examen: "📝", Quiz: "⏱️", "Práctica": "✏️", Laboratorio: "🧪", Resumen: "📌", Clase: "🎓" };
 
   function tarjeta(a) {
     const n = $("#tpl-apunte").content.cloneNode(true);
@@ -99,6 +102,9 @@
     const mb = a.tamano_kb / 1024;
     n.querySelector(".formato").textContent =
       `${a.formato.toUpperCase()} · ${mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, a.tamano_kb)} KB`}`;
+    const tipo = n.querySelector(".tipo");
+    if (a.tipo) { tipo.textContent = ICONOS_TIPO[a.tipo] + " " + (a.tipo === "Clase" ? "Notas de clase" : a.tipo); tipo.dataset.tipo = a.tipo; }
+    else tipo.remove();
     for (const sel of [".puntuar", ".borrar"]) n.querySelector(sel).dataset.apunte = `«${a.titulo}» (${a.curso})`;
     n.querySelector(".estrellas").textContent = a.votos ? estrellas(a.promedio) : "";
     n.querySelector(".valor").textContent = a.votos ? `${a.promedio.toFixed(1)} · ${a.votos} voto${a.votos === 1 ? "" : "s"}` : "Sin votos aún";
@@ -157,7 +163,7 @@
           `se muestra el primero de la lista («${mejor.titulo}»). Si lo usa, ¡puntúelo!`)
       : `${lista.length} apunte${lista.length === 1 ? "" : "s"}` +
         (lista.length !== datos.apuntes.length ? ` (de ${datos.apuntes.length})` : "") +
-        (!e.curso && !f.texto.value.trim() ? ` · se muestran los ${POR_CURSO} mejores de cada curso; elija un curso para ver todos.` : "");
+        (!e.curso && !e.tipo && !f.texto.value.trim() ? ` · se muestran los ${POR_CURSO} mejores de cada curso; elija un curso para ver todos.` : "");
 
     if (!lista.length) {
       const d = document.createElement("div");
@@ -179,7 +185,7 @@
       : datos.cursos.map((c) => [c, lista.filter((a) => a.curso === c.sigla)]).filter(([, l]) => l.length);
     // Mirando todos los cursos sin buscar nada: solo los mejores de cada curso, para no mostrar
     // un muro de cientos de apuntes. «Ver todos» filtra por ese curso.
-    const resumido = !e.curso && !f.texto.value.trim();
+    const resumido = !e.curso && !e.tipo && !f.texto.value.trim();
     for (const [curso, items] of grupos) {
       const sec = document.createElement("section");
       sec.className = "grupo";
@@ -317,6 +323,8 @@
       const reinicio = new Date(estado.reinicio);
       const nuevoDia = Date.now() >= reinicio;  // ya se reinició y el robot aún no lo anotó
       const ul = $("#estado-usos");
+      let peor = "verde", libres = Infinity;
+      const orden = { verde: 0, amarillo: 1, rojo: 2 };
       for (const [modelo, uso] of datos.ia?.usos || []) {
         const n = nuevoDia ? 0 : estado.consultas[modelo] || 0;
         const lim = limites[modelo];
@@ -324,6 +332,8 @@
         const li = document.createElement("li");
         const pct = lim ? Math.min(100, Math.round((100 * n) / lim)) : 0;
         li.className = agotado || pct >= 100 ? "rojo" : pct >= 80 ? "amarillo" : "verde";
+        if (orden[li.className] > orden[peor]) peor = li.className;
+        if (lim) libres = Math.min(libres, agotado ? 0 : Math.max(0, lim - n));
         const t = document.createElement("span");
         t.textContent = `${uso}: ${agotado ? "agotada" : lim ? `${n} de ${lim}` : `${n} hoy`}`;
         const barra = document.createElement("span");
@@ -335,8 +345,12 @@
       const horas = Math.max(0, (reinicio - Date.now()) / 36e5);
       const hora = reinicio.toLocaleTimeString("es-CR", { hour: "numeric", minute: "2-digit" });
       $("#estado-reinicio").textContent = nuevoDia ? "Recién reiniciada" :
-        `Se reinicia a las ${hora} (en ${horas >= 1 ? `${Math.floor(horas)} h` : `${Math.ceil(horas * 60)} min`})`;
+        `se reinicia a las ${hora} (en ${horas >= 1 ? `${Math.floor(horas)} h` : `${Math.ceil(horas * 60)} min`})`;
       $("#estado-enlace").href = issue.html_url;
+      $("#estado-punto").className = `punto ${peor}`;
+      $("#estado-resumen").textContent = peor === "rojo" ? "IA agotada por hoy"
+        : peor === "amarillo" ? "IA: quedan pocas consultas"
+        : `IA disponible${Number.isFinite(libres) ? ` · ${libres} consultas libres` : ""}`;
       $("#estado-ia").hidden = false;
     } catch (e) { /* sin conexión a la API de GitHub: no se muestra */ }
   }
@@ -470,7 +484,7 @@
     $("#form-buscar").addEventListener("submit", (ev) => { ev.preventDefault(); buscar(f.texto.value); });
     for (const chip of document.querySelectorAll("[data-ejemplo]")) chip.addEventListener("click", () => buscar(chip.dataset.ejemplo));
     $("#limpiar").addEventListener("click", () => {
-      f.texto.value = ""; f.curso.value = ""; f.min.value = "0"; f.fecha.value = ""; f.orden.value = "ranking";
+      f.texto.value = ""; f.curso.value = ""; f.tipo.value = ""; f.min.value = "0"; f.fecha.value = ""; f.orden.value = "ranking";
       pintar();
     });
     pintar();

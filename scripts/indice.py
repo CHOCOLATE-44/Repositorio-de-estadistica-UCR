@@ -22,11 +22,70 @@ def titulo_desde_archivo(nombre: str, autor: str | None = None) -> str:
     return base[:1].upper() + base[1:]
 
 
+# Los nombres de archivo no llevan tildes ni mayúsculas: se recuperan las palabras más comunes.
+TILDES = {w.replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ñ", "n"): w
+          for w in """
+    ampliación análisis álgebra autónomo básico básicos cálculo capítulo científica clasificación código composición
+    corrección demografía demostración diseño diseños distribución ecuación ecuaciones estadística estadísticas
+    estadístico estadísticos estimación exploración fórmulas función funciones gráfico gráficos guía hipótesis
+    información integración introducción investigación lección límites lógica matemática matemáticas medición
+    método métodos módulo número números optimización parámetro parámetros pirámides población práctica prácticas
+    probabilístico probabilísticos programación razón regresión reposición resolución revisión sesión solución
+    soluciones técnica técnicas teoría último última versión logística logísticas aplicación aplicaciones
+    proyección proyecciones fecundación evaluación selección regresión simulación inferencia""".split()}
+ERRATAS = {"exmaen": "examen", "examne": "examen", "enunuciado": "enunciado", "solucon": "solución"}
+ROMANOS = {"i": "I", "ii": "II", "iii": "III", "iv": "IV", "v": "V"}
+
+
+def embellecer_titulo(texto: str) -> str:
+    """«ampliacion i ciclo 2025 enunuciado» → «Ampliación I ciclo 2025 enunciado»; «examen1 i2026» → «Examen 1 I-2026»."""
+    t = re.sub(r"\b(i{1,3}|iv)(20\d\d)\b", lambda m: f"{m.group(1).upper()}-{m.group(2)}", texto, flags=re.I)  # semestre
+    t = re.sub(r"(?<=[a-záéíóúñ])(?=\d)", " ", t, flags=re.I)  # examen1 → examen 1
+    t = re.sub(r"\b(lab|laboratorio|practica|tarea|quiz|clase)\s+no\s+(?=\d)", r"\1 n.º ", t, flags=re.I)
+    palabras = []
+    for w in t.split():
+        base = w.lower()
+        base = ERRATAS.get(base, base)
+        if base in ROMANOS:
+            palabras.append(ROMANOS[base])
+        elif base in TILDES:
+            palabras.append(TILDES[base] if w.islower() else TILDES[base].capitalize())
+        else:
+            palabras.append(base if w.lower() in ERRATAS else w)
+    t = " ".join(palabras)
+    return t[:1].upper() + t[1:]
+
+
+# Tipo de material según la primera palabra clave del título (la que aparece antes manda:
+# «Práctica para examen 2» es una práctica; «Fórmulas examen parcial» es un resumen).
+TIPOS = [
+    ("Quiz", r"quiz\w*|qui[cz]es|quices"),
+    ("Examen", r"examen\w*|exam|parcial\w*|ampliaci[oó]n|reposici[oó]n|solucionario|final"),
+    ("Laboratorio", r"lab|labs|laboratorio\w*"),
+    ("Práctica", r"pr[aá]ctica\w*|practice|ejercicio\w*|lista|listas|gu[ií]a|tarea\w*|problemas?"),
+    ("Resumen", r"resumen\w*|f[oó]rmulas?|formulario|compacto|cheat\w*|repaso"),
+    ("Clase", r"clase\w*|notas|apuntes|tema|cap[ií]tulo|presentaci[oó]n\w*|diapositivas|lecci[oó]n"),
+]
+
+
+def tipo_de(titulo: str, formato: str = "") -> str | None:
+    texto = titulo.lower()
+    mejor = None
+    for nombre, patron in TIPOS:
+        m = re.search(rf"(?<![a-záéíóúñ])(?:{patron})(?![a-záéíóúñ])", texto)
+        if m and (mejor is None or m.start() < mejor[1]):
+            mejor = (nombre, m.start())
+    if mejor:
+        return mejor[0]
+    return "Clase" if formato == "pptx" else None
+
+
 def _historial_altas() -> dict[str, dict]:
     """{ruta: {sha, fecha, nombre, email}} del commit que agregó cada archivo."""
     try:
         salida = subprocess.run(
-            ["git", "log", "--diff-filter=A", "--reverse", "--format=@@%H|%aI|%an|%ae",
+            ["git", "log", "--diff-filter=A", "--reverse",
+             "--format=@@%H|%aI|%an|%ae|%(trailers:key=Titulo-apunte,valueonly,separator=%x20)",
              "--name-only", "--", CARPETA_APUNTES],
             cwd=RAIZ, capture_output=True, text=True, check=True).stdout
     except (subprocess.CalledProcessError, FileNotFoundError):
@@ -34,9 +93,12 @@ def _historial_altas() -> dict[str, dict]:
     altas, actual = {}, None
     for linea in salida.splitlines():
         if linea.startswith("@@"):
-            sha, fecha, nombre, email = linea[2:].split("|", 3)
-            actual = {"sha": sha, "fecha": fecha, "nombre": nombre, "email": email}
+            sha, fecha, nombre, email, titulo = (linea[2:].split("|", 4) + [""])[:5]
+            actual = {"sha": sha, "fecha": fecha, "nombre": nombre, "email": email,
+                      "titulo": titulo.strip(), "archivos": 0}
         elif linea.strip() and actual:
+            if linea.strip() not in altas:
+                actual["archivos"] += 1
             altas.setdefault(linea.strip(), actual)
     return altas
 
@@ -79,12 +141,18 @@ def listar_apuntes(gh: GitHub | None = None) -> list[dict]:
         alta = altas.get(ruta, {})
         login = _login(alta, gh, cache_login)
         fecha = alta.get("fecha") or datetime.fromtimestamp(archivo.stat().st_mtime, timezone.utc).isoformat()
+        # El título que escribió quien lo subió (si el commit lo trae y subió un solo archivo);
+        # si no, se reconstruye desde el nombre del archivo.
+        titulo = (alta.get("titulo") if alta.get("archivos") == 1 else "") or \
+            embellecer_titulo(titulo_desde_archivo(archivo.name, login or alta.get("nombre")))
+        formato = archivo.suffix.lower().lstrip(".")
         apuntes.append({
             "ruta": ruta,
             "curso": curso["sigla"],
             "carpeta": curso["carpeta"],
-            "titulo": titulo_desde_archivo(archivo.name, login or alta.get("nombre")),
-            "formato": archivo.suffix.lower().lstrip("."),
+            "titulo": titulo[:120],
+            "tipo": tipo_de(titulo, formato),
+            "formato": formato,
             "tamano_kb": round(archivo.stat().st_size / 1024),
             "fecha": fecha,
             "autor": login or alta.get("nombre") or "desconocido",

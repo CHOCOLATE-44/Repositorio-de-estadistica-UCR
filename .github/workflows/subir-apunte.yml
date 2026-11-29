@@ -63,6 +63,7 @@ jobs:
           AUTOR_NOMBRE: ${{ steps.prep.outputs.autor_nombre }}
           AUTOR_EMAIL: ${{ steps.prep.outputs.autor_email }}
           TITULO: ${{ steps.prep.outputs.titulo }}
+          TITULO_APUNTE: ${{ steps.prep.outputs.titulo_apunte }}
           ISSUE: ${{ steps.prep.outputs.issue }}
           BASE: ${{ github.event.repository.default_branch }}
         run: |
@@ -74,7 +75,11 @@ jobs:
           export GIT_COMMITTER_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$RAMA"
           git add -- "$CARPETA"
-          git commit -m "Agregar apunte de $CURSO" -m "Subido desde el issue #$ISSUE."
+          if [ -n "$TITULO_APUNTE" ]; then
+            git commit -m "Agregar apunte de $CURSO" -m "Subido desde el issue #$ISSUE." -m "Titulo-apunte: $TITULO_APUNTE"
+          else
+            git commit -m "Agregar apunte de $CURSO" -m "Subido desde el issue #$ISSUE."
+          fi
           git push --force origin "$RAMA"
 
           PR=$(gh pr list --head "$RAMA" --state open --json number --jq '.[0].number // empty')

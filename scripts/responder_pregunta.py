@@ -35,6 +35,7 @@ def datos_compactos(datos: dict) -> list[dict]:
     return [{
         "curso": f"{a['curso']} {nombres.get(a['curso'], '')}",
         "titulo": a["titulo"],
+        "tipo": a.get("tipo"),
         "autor": a["autor"],
         "fecha": a["fecha"][:10],
         "votos": a["votos"],

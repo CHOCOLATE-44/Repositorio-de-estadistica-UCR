@@ -6,6 +6,16 @@
   <title>Apuntes de Estadística UCR</title>
   <meta name="description" content="Apuntes de la carrera de Estadística de la UCR, hechos y puntuados por estudiantes.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+  <meta name="theme-color" content="#005da4">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Apuntes de Estadística UCR">
+  <meta property="og:title" content="Apuntes de Estadística UCR">
+  <meta property="og:description" content="Resúmenes, exámenes y notas de clase de la carrera, hechos y puntuados por estudiantes.">
+  <meta property="og:image" content="compartir.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Apuntes de Estadística UCR: resúmenes, exámenes y notas de clase puntuados por estudiantes">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
@@ -41,7 +51,7 @@
         <button type="button" class="chip" data-ejemplo="el mejor apunte de regresión">el mejor de regresión</button>
         <button type="button" class="chip" data-ejemplo="top 3 de muestreo">top 3 de muestreo</button>
         <button type="button" class="chip" data-ejemplo="DOE con más de 4 estrellas">DOE con más de 4 ★</button>
-        <button type="button" class="chip" data-ejemplo="los más recientes">los más recientes</button>
+        <button type="button" class="chip" data-ejemplo="exámenes de probabilidad">exámenes de probabilidad</button>
       </div>
 
       <dl class="cifras-hero" id="cifras" hidden>
@@ -82,20 +92,32 @@
       <p class="nota">Toque a alguien para ver sus apuntes. ¿Quiere aparecer aquí? <a href="#guia-subir" data-tab="subir">Suba un apunte</a>.</p>
     </section>
 
-    <aside id="estado-ia" class="estado-ia" hidden>
-      <div class="estado-cabeza">
-        <strong>🤖 Estado de la IA</strong>
+    <details id="estado-ia" class="estado-ia" hidden>
+      <summary class="estado-cabeza">
+        <span class="punto" id="estado-punto" aria-hidden="true"></span>
+        <strong id="estado-resumen">IA</strong>
         <span id="estado-reinicio"></span>
-      </div>
+      </summary>
       <ul id="estado-usos"></ul>
       <p class="nota">Cada apunte, voto y pregunta gasta una consulta del límite gratuito diario. Si queda poco y va a
         subir muchos archivos, espere al reinicio. <a id="estado-enlace" target="_blank" rel="noopener">Ver detalle</a></p>
-    </aside>
+    </details>
 
     <section id="apuntes" class="seccion-apuntes" aria-label="Apuntes">
       <div class="filtros" aria-label="Filtros">
         <label class="f-curso">Curso
           <select id="f-curso"><option value="">Todos los cursos</option></select>
+        </label>
+        <label class="f-tipo">Tipo
+          <select id="f-tipo">
+            <option value="">Todos</option>
+            <option value="Examen">📝 Exámenes</option>
+            <option value="Quiz">⏱️ Quices</option>
+            <option value="Práctica">✏️ Prácticas</option>
+            <option value="Laboratorio">🧪 Laboratorios</option>
+            <option value="Resumen">📌 Resúmenes</option>
+            <option value="Clase">🎓 Notas de clase</option>
+          </select>
         </label>
         <button type="button" class="boton mas-filtros" id="mas-filtros" aria-expanded="false">Más filtros</button>
         <label class="secundario">Puntuación
@@ -358,7 +380,7 @@
   <template id="tpl-apunte">
     <article class="apunte">
       <div class="apunte-principal">
-        <p class="etiquetas"><span class="sigla"></span><span class="formato"></span></p>
+        <p class="etiquetas"><span class="sigla"></span><span class="tipo"></span><span class="formato"></span></p>
         <h3 class="titulo"></h3>
         <p class="meta">por <span class="autor"></span> · <span class="fecha"></span></p>
       </div>

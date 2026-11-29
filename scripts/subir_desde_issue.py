@@ -195,6 +195,8 @@ def main():
         rutas.append(destino.relative_to(RAIZ).as_posix())
 
     escribir_salida("ok", "true")
+    # Título tal como lo escribió (con tildes); va en el commit y la página lo muestra si es un solo archivo.
+    escribir_salida("titulo_apunte", " ".join(titulo.split())[:120] if len(rutas) == 1 else "")
     escribir_salida("carpeta", carpeta.relative_to(RAIZ).as_posix())
     escribir_salida("archivos", str(len(rutas)))
     escribir_salida("rama", f"apunte/issue-{numero}")

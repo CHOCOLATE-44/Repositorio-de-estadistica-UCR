@@ -5,7 +5,8 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "scripts"))
 
-from construir_sitio import ARCHIVOS_VERSIONADOS, versionar  # noqa: E402
+from construir_sitio import ARCHIVOS_VERSIONADOS, datos_para_compartir, versionar  # noqa: E402
+from indice import embellecer_titulo, tipo_de  # noqa: E402
 
 
 class PruebasVersion(unittest.TestCase):
@@ -18,6 +19,35 @@ class PruebasVersion(unittest.TestCase):
     def test_visor_tambien(self):
         html = versionar((RAIZ / "sitio" / "visor.html").read_text(encoding="utf-8"), "abc123")
         self.assertIn('href="estilos.css?v=abc123"', html)
+
+
+class PruebasCompartir(unittest.TestCase):
+    def test_imagen_absoluta_y_cifras(self):
+        html = (RAIZ / "sitio" / "index.html").read_text(encoding="utf-8")
+        listo = datos_para_compartir(html, "https://o.github.io/r/", 212, 15)
+        self.assertIn('og:image" content="https://o.github.io/r/compartir.png"', listo)
+        self.assertIn('og:url" content="https://o.github.io/r/"', listo)
+        self.assertIn("212 apuntes de 15 cursos", listo)
+        self.assertTrue((RAIZ / "sitio" / "compartir.png").exists())
+
+
+class PruebasTitulos(unittest.TestCase):
+    def test_tildes_romanos_y_erratas(self):
+        self.assertEqual(embellecer_titulo("Ampliacion i ciclo 2025 enunuciado y solucion"),
+                         "Ampliación I ciclo 2025 enunciado y solución")
+        self.assertEqual(embellecer_titulo("Examen1 i2026"), "Examen 1 I-2026")
+        self.assertEqual(embellecer_titulo("Resumen para el exmaen 1"), "Resumen para el examen 1")
+        self.assertEqual(embellecer_titulo("Lab no 3 intervalos"), "Lab n.º 3 intervalos")
+        self.assertEqual(embellecer_titulo("Ejercicios de razon de cambio"), "Ejercicios de razón de cambio")
+
+    def test_tipo(self):
+        self.assertEqual(tipo_de("Práctica para examen 02"), "Práctica")
+        self.assertEqual(tipo_de("Fórmulas examen parcial 1"), "Resumen")
+        self.assertEqual(tipo_de("Quiz 3 I-2026"), "Quiz")
+        self.assertEqual(tipo_de("Laboratorio de morbilidad"), "Laboratorio")
+        self.assertEqual(tipo_de("Solución parcial III 2025"), "Examen")
+        self.assertIsNone(tipo_de("Supuestos"))
+        self.assertEqual(tipo_de("Supuestos", "pptx"), "Clase")
 
 
 if __name__ == "__main__":

@@ -20,9 +20,14 @@ const casos = [
   ["regresión lineal múltiple", { curso: "XS-2130", resto: "lineal multiple" }],
   ["XS2310", { curso: "XS-0122" }],
   ["cálculo 1 desde 2025", { curso: "MA-0155", desde: "2025-01-01" }],
-  ["resumen parcial", { curso: null, resto: "resumen parcial" }],
+  ["resumen parcial", { curso: null, tipo: "Resumen", resto: "parcial" }],
+  ["notas de clase de muestreo", { curso: "XS-3110", tipo: "Clase", resto: "" }],
   ["los más votados de bayes", { curso: "XS-0128", orden: "votos" }],
   ["4 estrellas o más", { min: { valor: 4, estricto: false } }],
+  ["exámenes de regresión", { curso: "XS-2130", tipo: "Examen", resto: "" }],
+  ["quices de probabilidad", { curso: "XS-0122", tipo: "Quiz", resto: "" }],
+  ["laboratorios de demografía", { tipo: "Laboratorio", resto: "" }],
+  ["el mejor resumen de inferencia bayesiana", { curso: "XS-0128", tipo: "Resumen", limite: 1 }],
 ];
 let fallos = 0;
 for (const [texto, esperado] of casos) {

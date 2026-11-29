@@ -1,6 +1,6 @@
 // Intérprete de consultas en lenguaje natural, sin IA.
 // Convierte frases como «el mejor apunte de regresión» o «DOE con más de 4 estrellas»
-// en filtros: { curso, min: {valor, estricto}, minVotos, orden, desde, limite, resto, explicacion }.
+// en filtros: { curso, tipo, min: {valor, estricto}, minVotos, orden, desde, limite, resto, explicacion }.
 (function (global) {
   "use strict";
 
@@ -33,10 +33,20 @@
 
   function numero(s) { return parseFloat(s.replace(",", ".")); }
 
+  // Tipo de material (mismos nombres que scripts/indice.py → TIPOS).
+  const TIPOS = [
+    ["Quiz", "quiz|quices|quizes|quizzes"],
+    ["Examen", "examen|examenes|parcial|parciales|ampliacion|ampliaciones|reposicion|reposiciones"],
+    ["Laboratorio", "lab|labs|laboratorio|laboratorios"],
+    ["Práctica", "practica|practicas|ejercicios|listas|lista de ejercicios|tareas"],
+    ["Resumen", "resumen|resumenes|formulario|formularios|formulas"],
+    ["Clase", "clase|clases|notas de clase|presentacion|presentaciones|diapositivas"],
+  ];
+
   function interpretar(texto, cursos, hoy) {
     hoy = hoy || new Date();
     let q = norm(texto);
-    const r = { curso: null, min: null, minVotos: null, orden: null, desde: null, limite: null, resto: "", explicacion: [] };
+    const r = { curso: null, tipo: null, min: null, minVotos: null, orden: null, desde: null, limite: null, resto: "", explicacion: [] };
     const quitar = (m) => { q = q.replace(m, " ").replace(/\s+/g, " ").trim(); };
     if (!q) return r;
 
@@ -86,6 +96,19 @@
         r.desde = d; r.explicacion.push(txt); quitar(m[0]);
         break;
       }
+    }
+
+    // Tipo de material: «exámenes de regresión», «quices de probabilidad»
+    // (manda la palabra que aparece primero: «resumen parcial» es un resumen).
+    let tipo = null;
+    for (const [nombre, palabras] of TIPOS) {
+      const t = q.match(new RegExp(`(^|\\s)(?:${palabras})(?=\\s|$)`));
+      if (t && (!tipo || t.index < tipo.m.index)) tipo = { nombre, m: t };
+    }
+    if (tipo) {
+      r.tipo = tipo.nombre;
+      r.explicacion.push(tipo.nombre === "Clase" ? "notas de clase" : `tipo: ${tipo.nombre.toLowerCase()}`);
+      quitar(tipo.m[0]);
     }
 
     // Curso (después de estrellas y fechas para no confundir números)

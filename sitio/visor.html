@@ -4,6 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Visor de apuntes</title>
+  <meta name="theme-color" content="#005da4">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Apuntes de Estadística UCR">
+  <meta property="og:title" content="Apuntes de Estadística UCR">
+  <meta property="og:description" content="Resúmenes, exámenes y notas de clase de la carrera, hechos y puntuados por estudiantes.">
+  <meta property="og:image" content="compartir.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Apuntes de Estadística UCR: resúmenes, exámenes y notas de clase puntuados por estudiantes">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="estilos.css">
   <style>
     .visor-barra { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
@@ -17,6 +27,13 @@
     .paginas canvas, .paginas img { max-width: 100%; height: auto; background: #fff;
       box-shadow: 0 1px 4px rgba(0, 0, 0, .25); border-radius: 2px; }
     .paginas .hueco { width: min(100%, 900px); background: var(--superficie); border: 1px dashed var(--borde); }
+    .fin { width: min(100%, 900px); margin: 8px auto 48px; padding: 22px; text-align: center; background: var(--superficie);
+      border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); }
+    .fin h2 { margin: 0 0 6px; font-size: 1.25rem; }
+    .fin .actual { color: var(--suave); margin: 0 0 14px; }
+    .fin .actual .estrellas { color: var(--estrella); letter-spacing: 1px; }
+    .fin .acciones { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .fin .nota { margin: 14px 0 0; }
   </style>
 </head>
 <body>
@@ -24,6 +41,7 @@
     <a class="boton" href="./">← Ranking</a>
     <h1 id="titulo">Cargando…</h1>
     <span class="estado" id="estado"></span>
+    <a class="boton" id="puntuar" target="_blank" rel="noopener" hidden>⭐ Puntuar</a>
     <a class="boton primario" id="descargar" hidden>Descargar</a>
   </header>
   <main class="paginas" id="paginas"></main>
@@ -39,6 +57,40 @@
     function fallar(texto) {
       $("#titulo").textContent = "No se pudo abrir el apunte";
       estado(texto);
+    }
+
+    // Pedir el voto donde se lee: un botón en la barra y un recuadro al final del apunte.
+    function pedirVoto(apunte, datos) {
+      const p = new URLSearchParams({ template: "puntuar-apunte.yml", title: `Voto: ${apunte.titulo} (${apunte.curso})`, apunte: apunte.ruta });
+      const url = `https://github.com/${datos.repositorio}/issues/new?${p}`;
+      const boton = $("#puntuar");
+      boton.href = url;
+      boton.hidden = false;
+      const fin = document.createElement("section");
+      fin.className = "fin";
+      const h = document.createElement("h2");
+      h.textContent = "¿Le sirvió este apunte?";
+      const actual = document.createElement("p");
+      actual.className = "actual";
+      if (apunte.votos) {
+        const llenas = Math.min(5, Math.floor(apunte.promedio + 0.25));
+        const e = document.createElement("span");
+        e.className = "estrellas";
+        e.textContent = "★".repeat(llenas) + "☆".repeat(5 - llenas);
+        actual.append(e, ` ${apunte.promedio.toFixed(1)} con ${apunte.votos} voto${apunte.votos === 1 ? "" : "s"}. Su opinión ayuda a quien venga después.`);
+      } else {
+        actual.textContent = "Todavía nadie lo ha puntuado. ¡Sea la primera persona en hacerlo!";
+      }
+      const acciones = document.createElement("div");
+      acciones.className = "acciones";
+      const votar = Object.assign(document.createElement("a"), { className: "boton primario", href: url, target: "_blank", rel: "noopener", textContent: "⭐ Puntuar este apunte" });
+      const volver = Object.assign(document.createElement("a"), { className: "boton", href: "./", textContent: "← Ver más apuntes" });
+      acciones.append(votar, volver);
+      const nota = document.createElement("p");
+      nota.className = "nota";
+      nota.textContent = "Se abre un formulario de GitHub (necesita una cuenta gratuita): elija de 1 a 5 estrellas, explique por qué y pulse «Create».";
+      fin.append(h, actual, acciones, nota);
+      document.body.append(fin);
     }
 
     async function iniciar() {
@@ -61,6 +113,7 @@
       const descargar = $("#descargar");
       descargar.href = `https://github.com/${datos.repositorio}/raw/${datos.rama}/${enc}`;
       descargar.hidden = false;
+      if (apunte) pedirVoto(apunte, datos);
 
       if (!/\.pdf$/i.test(ruta)) {
         const img = new Image();
