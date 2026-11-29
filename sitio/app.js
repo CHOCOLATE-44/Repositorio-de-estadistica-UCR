@@ -60,7 +60,7 @@
     };
   }
 
-  function filtrar(e) {
+  function filtrar(e, sinLimite) {
     const q = e.texto.split(" ").filter(Boolean);
     let lista = datos.apuntes.filter((a) => {
       if (e.curso && a.curso !== e.curso) return false;
@@ -80,7 +80,12 @@
       fecha: (a, b) => new Date(b.fecha) - new Date(a.fecha),
     }[e.orden];
     lista.sort(orden);
-    return e.consulta.limite ? lista.slice(0, e.consulta.limite) : lista;
+    if (e.consulta.limite === 1 && !sinLimite) {
+      // «El mejor» es el mejor con votos; uno sin votos solo si nadie ha votado en lo filtrado.
+      const votado = lista.find((a) => a.votos > 0);
+      return votado ? [votado] : lista.slice(0, 1);
+    }
+    return e.consulta.limite && !sinLimite ? lista.slice(0, e.consulta.limite) : lista;
   }
 
   const POR_CURSO = 3;
@@ -139,8 +144,11 @@
     mostrarInterpretacion(e);
     const mejor = e.consulta.limite === 1 && lista[0];
     $("#resumen").textContent = mejor
-      ? `${mejor.votos ? "El mejor puntuado" : "No hay votos todavía; el primero de la lista"} es «${mejor.titulo}»` +
-        (mejor.votos ? ` (${mejor.promedio.toFixed(1)} ★, ${mejor.votos} voto${mejor.votos === 1 ? "" : "s"}).` : ".")
+      ? (mejor.votos
+        ? `El mejor puntuado es «${mejor.titulo}» (${mejor.promedio.toFixed(1)} ★, ${mejor.votos} voto${mejor.votos === 1 ? "" : "s"})` +
+          (mejor.votos < 3 ? "; tiene pocos votos, así que puede cambiar." : ".")
+        : `Todavía nadie ha puntuado ${filtrar(e, true).length === 1 ? "este apunte" : "estos apuntes"}, así que no hay un mejor; ` +
+          `se muestra el primero de la lista («${mejor.titulo}»). Si lo usa, ¡puntúelo!`)
       : `${lista.length} apunte${lista.length === 1 ? "" : "s"}` +
         (lista.length !== datos.apuntes.length ? ` (de ${datos.apuntes.length})` : "") +
         (!e.curso && !f.texto.value.trim() ? ` · se muestran los ${POR_CURSO} mejores de cada curso; elija un curso para ver todos.` : "");
