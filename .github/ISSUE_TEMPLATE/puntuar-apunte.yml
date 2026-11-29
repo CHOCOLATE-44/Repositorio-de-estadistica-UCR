@@ -7,8 +7,19 @@ body:
   - type: markdown
     attributes:
       value: |
-        Lo más fácil es usar el botón **«Puntuar»** en la página del ranking: rellena el apunte por usted.
-        Cuenta un voto por persona y apunte (si vota de nuevo, vale el más reciente). Su justificación será pública.
+        ## ⭐ Puntuar un apunte
+
+        **Cómo llenar este formulario:**
+        1. **Apunte:** ya viene puesto si llegó desde el botón «Puntuar» de la página. **No lo cambie.**
+        2. **Puntuación:** de 1 (malo) a 5 (excelente).
+        3. **Justificación:** razones concretas, mínimo 4 palabras.
+           👍 «Muy ordenado, trae los ejercicios resueltos del parcial 1 y se lee bien.» · 👎 «Bueno.»
+        4. Marque la casilla y pulse el botón verde **«Create»**.
+
+        **¿Qué pasa después?** En un minuto el robot responde aquí ✅ (registrado) o ❌ (con el motivo).
+        Si se lo rechaza por la justificación, **responda con un comentario** aquí mismo con una mejor; no cree otro voto.
+        Cuenta un voto por persona y apunte (si vota de nuevo, vale el más reciente). No puede puntuar sus propios apuntes.
+        Su justificación será pública.
   - type: input
     id: apunte
     attributes:

@@ -7,11 +7,27 @@ body:
   - type: markdown
     attributes:
       value: |
-        ¡Gracias por compartir! Complete el formulario y **arrastre su archivo** al cuadro «Archivo»: PDF, Word, PowerPoint, fotos (JPG/PNG), Markdown, R Markdown, HTML o texto.
-        Si GitHub no le deja adjuntar un formato (`.Rmd`, `.html`…), comprímalo en un `.zip`.
+        ## 📤 ¡Gracias por compartir!
 
-        📸 **¿Fotos de su cuaderno?** Mejor escanéelas a PDF con el celular (gratis): Google Drive → *+ → Escanear*, Notas del iPhone → *Escanear documentos* o Adobe Scan. Quedan más nítidas. Si sube fotos, súbalas todas en este mismo formulario y en orden: el robot las une en un solo PDF.
-        Un proceso automático revisará que el contenido corresponda al curso y le avisará aquí.
+        **Cómo llenar este formulario (2 minutos):**
+        1. **Curso:** elíjalo en la lista.
+        2. **Título:** corto y claro, por ejemplo «Resumen parcial 1». Es lo que verán los demás.
+        3. **Archivo:** arrastre su archivo al cuadro. En el celular, toque el cuadro y luego *«Paste, drop or click to add files»*.
+           **Espere** a que aparezca un enlace con el nombre del archivo: eso significa que ya subió.
+        4. Marque las casillas de confirmación y pulse el botón verde **«Create»** al final.
+
+        **¿Qué pasa después?** En 1 a 3 minutos un robot comenta aquí mismo (le llega un correo).
+        ✅ Si el contenido es del curso, **se publica solo** y aparece en la página en unos 5 minutos.
+        ❌ Si no, le explica por qué y cómo responder (`/curso XS-0000` o `/contenido-nuevo`).
+
+        <details><summary>📸 ¿Fotos del cuaderno? 📦 ¿Formato que GitHub no acepta?</summary>
+
+        - Mejor escanee las fotos a PDF con el celular (gratis): Google Drive → *+ → Escanear*, Notas del iPhone → *Escanear documentos* o Adobe Scan.
+          Si igual sube fotos, súbalas **todas en este mismo formulario y en orden**: el robot las une en un solo PDF.
+        - Si GitHub no le deja adjuntar un formato (`.Rmd`, `.html`, `.qmd`…), comprímalo en un `.zip` y adjunte el `.zip`.
+        </details>
+
+        Formatos: PDF (lo mejor), Word, PowerPoint, fotos (JPG/PNG), Markdown, R Markdown, Quarto, HTML, texto o código R.
   - type: dropdown
     id: curso
     attributes:
@@ -55,14 +71,14 @@ body:
     id: titulo
     attributes:
       label: Título
-      description: Corto y descriptivo. Ej. «Resumen completo parcial 1» o «Notas de clase I-2026».
+      description: Corto y descriptivo. Ej. «Resumen completo parcial 1» o «Notas de clase I-2026». Es lo que se muestra en la página.
     validations:
       required: true
   - type: textarea
     id: archivo
     attributes:
       label: Archivo
-      description: Arrastre aquí su archivo o un .zip (máx. 50 MB). Espere a que termine de subir antes de enviar.
+      description: Arrastre aquí su archivo o un .zip (máx. 50 MB). Espere a que aparezca el enlace del archivo antes de pulsar «Create».
       placeholder: Arrastre su archivo aquí…
     validations:
       required: true
@@ -70,7 +86,7 @@ body:
     id: descripcion
     attributes:
       label: Descripción
-      description: Opcional. Semestre, temas que cubre…
+      description: Opcional. Semestre, profesor, temas que cubre…
   - type: checkboxes
     id: confirmacion
     attributes:

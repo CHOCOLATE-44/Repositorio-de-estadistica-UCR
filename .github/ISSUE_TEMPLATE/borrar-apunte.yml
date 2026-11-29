@@ -7,8 +7,19 @@ body:
   - type: markdown
     attributes:
       value: |
-        Lo más fácil es usar el botón **«Borrar»** en la página del ranking: rellena el apunte por usted.
-        Solo se borra si usted lo subió (o es mantenedor). **Se pierden sus votos** y no se puede deshacer.
+        ## 🗑️ Borrar un apunte
+
+        > ⚠️ Solo se borra si **usted lo subió** con esta misma cuenta (o es mantenedor).
+        > **Se pierden todos sus votos** y no se puede deshacer.
+
+        1. **Apunte:** ya viene puesto si llegó desde el botón «Borrar» de la página. **No lo cambie.**
+        2. **Motivo:** opcional.
+        3. Pulse el botón verde **«Create»**.
+
+        **¿Qué pasa después?** El robot comprueba que usted lo subió y lo quita en unos minutos; le avisa aquí.
+
+        ✏️ **¿Solo quiere corregir un error?** Para no perder los votos, reemplace el archivo por la versión
+        corregida con el mismo nombre: vea «Actualizar o borrar un apunte» en CONTRIBUIR.md.
   - type: input
     id: apunte
     attributes:

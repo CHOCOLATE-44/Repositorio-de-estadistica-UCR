@@ -4,23 +4,75 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Apuntes de Estadística UCR</title>
-  <meta name="description" content="Apuntes de la carrera de Estadística de la UCR, puntuados por la comunidad.">
+  <meta name="description" content="Apuntes de la carrera de Estadística de la UCR, hechos y puntuados por estudiantes.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
   <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
-  <header class="cabecera">
-    <div class="contenedor">
-      <h1>Repositorio carrera de Estadística UCR</h1>
-      <p class="sub">Apuntes hechos por estudiantes, puntuados por estudiantes. Vaya directo a los mejores.</p>
-      <nav class="acciones">
-        <a class="boton primario" id="btn-subir" href="#">Subir un apunte</a>
-        <a class="boton" href="#contribuyentes">🏆 Contribuyentes</a>
-        <a class="boton" href="#como-funciona">¿Cómo funciona?</a>
+  <a class="saltar" href="#resultados">Ir a los apuntes</a>
+
+  <header class="barra-sup">
+    <div class="contenedor barra-sup-int">
+      <a class="marca" href="./"><span aria-hidden="true">📊</span> Apuntes Estadística UCR</a>
+      <nav class="nav" aria-label="Secciones">
+        <a href="#apuntes">Apuntes</a>
+        <a href="#guia">Cómo usar</a>
+        <a href="#contribuyentes">Contribuyentes</a>
+        <a id="nav-github" target="_blank" rel="noopener">GitHub ↗</a>
       </nav>
     </div>
   </header>
 
+  <section class="hero">
+    <div class="contenedor">
+      <h1>Los mejores apuntes de Estadística&nbsp;UCR, elegidos por estudiantes</h1>
+      <p class="sub">Resúmenes, notas de clase, exámenes y presentaciones de los cursos del bachillerato.
+        Para leer no necesita cuenta.</p>
+
+      <form class="buscador" role="search" id="form-buscar">
+        <label for="f-texto" class="oculto">Buscar apuntes</label>
+        <span class="lupa" aria-hidden="true">🔍</span>
+        <input type="search" id="f-texto" autocomplete="off"
+          placeholder="Busque un curso, tema o autor">
+        <button type="submit" class="boton primario">Buscar</button>
+      </form>
+      <div class="ejemplos" aria-label="Ejemplos de búsqueda">
+        <span>Pruebe:</span>
+        <button type="button" class="chip" data-ejemplo="el mejor apunte de regresión">el mejor de regresión</button>
+        <button type="button" class="chip" data-ejemplo="top 3 de muestreo">top 3 de muestreo</button>
+        <button type="button" class="chip" data-ejemplo="DOE con más de 4 estrellas">DOE con más de 4 ★</button>
+        <button type="button" class="chip" data-ejemplo="los más recientes">los más recientes</button>
+      </div>
+
+      <dl class="cifras-hero" id="cifras" hidden>
+        <div><dt>Apuntes</dt><dd id="c-apuntes">–</dd></div>
+        <div><dt>Cursos</dt><dd id="c-cursos">–</dd></div>
+        <div><dt>Votos</dt><dd id="c-votos">–</dd></div>
+        <div><dt>Autores</dt><dd id="c-autores">–</dd></div>
+      </dl>
+    </div>
+  </section>
+
   <main class="contenedor">
+    <section class="acciones-rapidas" aria-label="¿Qué quiere hacer?">
+      <a class="accion destacada" id="btn-subir" data-accion="subir" target="_blank" rel="noopener">
+        <span class="icono" aria-hidden="true">📤</span>
+        <span><strong>Subir un apunte</strong><small>PDF, Word, fotos… se publica solo si es del curso</small></span>
+      </a>
+      <a class="accion" href="#guia-puntuar" data-tab="puntuar">
+        <span class="icono" aria-hidden="true">⭐</span>
+        <span><strong>Puntuar</strong><small>Use el botón «Puntuar» de cada apunte</small></span>
+      </a>
+      <a class="accion" id="btn-preguntar" data-accion="preguntar" target="_blank" rel="noopener">
+        <span class="icono" aria-hidden="true">🤖</span>
+        <span><strong>Preguntar a la IA</strong><small>«¿Qué me sirve para repasar ANOVA?»</small></span>
+      </a>
+      <a class="accion" href="#guia" data-tab="subir">
+        <span class="icono" aria-hidden="true">📘</span>
+        <span><strong>Guía paso a paso</strong><small>Subir, puntuar, borrar y preguntar</small></span>
+      </a>
+    </section>
+
     <aside id="estado-ia" class="estado-ia" hidden>
       <div class="estado-cabeza">
         <strong>🤖 Estado de la IA</strong>
@@ -31,83 +83,285 @@
         subir muchos archivos, espere al reinicio. <a id="estado-enlace" target="_blank" rel="noopener">Ver detalle</a></p>
     </aside>
 
-    <section class="filtros" aria-label="Filtros">
-      <label class="ancho">Buscar o preguntar
-        <input type="search" id="f-texto" placeholder="Ej.: «el mejor apunte de regresión» o «DOE con más de 4 estrellas»">
-      </label>
-      <label>Curso
-        <select id="f-curso"><option value="">Todos los cursos</option></select>
-      </label>
-      <button type="button" class="boton mas-filtros" id="mas-filtros" aria-expanded="false">Más filtros</button>
-      <label class="secundario">Puntuación
-        <select id="f-min">
-          <option value="0">Cualquiera</option>
-          <option value="4.5">4.5 ★ o más</option>
-          <option value="4">4 ★ o más</option>
-          <option value="3">3 ★ o más</option>
-          <option value="-1">Sin votos todavía</option>
-        </select>
-      </label>
-      <label class="secundario">Subido desde
-        <input type="date" id="f-fecha">
-      </label>
-      <label class="secundario">Ordenar por
-        <select id="f-orden">
-          <option value="ranking">Mejor puntuados</option>
-          <option value="votos">Más votados</option>
-          <option value="fecha">Más recientes</option>
-        </select>
-      </label>
+    <section id="apuntes" class="seccion-apuntes" aria-label="Apuntes">
+      <div class="filtros" aria-label="Filtros">
+        <label class="f-curso">Curso
+          <select id="f-curso"><option value="">Todos los cursos</option></select>
+        </label>
+        <button type="button" class="boton mas-filtros" id="mas-filtros" aria-expanded="false">Más filtros</button>
+        <label class="secundario">Puntuación
+          <select id="f-min">
+            <option value="0">Cualquiera</option>
+            <option value="4.5">4.5 ★ o más</option>
+            <option value="4">4 ★ o más</option>
+            <option value="3">3 ★ o más</option>
+            <option value="-1">Sin votos todavía</option>
+          </select>
+        </label>
+        <label class="secundario">Subido desde
+          <input type="date" id="f-fecha">
+        </label>
+        <label class="secundario">Ordenar por
+          <select id="f-orden">
+            <option value="ranking">Mejor puntuados</option>
+            <option value="votos">Más votados</option>
+            <option value="fecha">Más recientes</option>
+          </select>
+        </label>
+        <button type="button" class="boton limpiar" id="limpiar" hidden>✕ Limpiar</button>
+      </div>
+
+      <p id="interpretacion" class="interpretacion" hidden>
+        <span id="entendi"></span>
+        <a id="preguntar-ia" data-accion="preguntar" target="_blank" rel="noopener">¿No era eso? Pregúntele a la IA →</a>
+      </p>
+      <p id="resumen" class="resumen" aria-live="polite">Cargando apuntes…</p>
+      <div id="resultados"></div>
     </section>
 
-    <p id="interpretacion" class="interpretacion" hidden>
-      <span id="entendi"></span>
-      <a id="preguntar-ia" target="_blank" rel="noopener">¿No era eso? Pregúntele a la IA →</a>
-    </p>
-    <p id="resumen" class="resumen" aria-live="polite">Cargando…</p>
-    <div id="resultados"></div>
+    <section id="guia" class="info guia">
+      <h2>📘 Cómo usar el repositorio</h2>
+      <p class="nota">Para <strong>leer</strong> no necesita nada: pulse «Ver» en cualquier apunte. Para subir, puntuar,
+        borrar o preguntar necesita una <a href="https://github.com/signup" target="_blank" rel="noopener">cuenta
+        gratuita de GitHub</a> (2 minutos, solo correo y contraseña). <strong>No necesita saber programar ni usar Git.</strong></p>
+
+      <div class="pestanas" role="tablist" aria-label="Guías">
+        <button type="button" role="tab" id="tab-subir" aria-controls="guia-subir" aria-selected="true">📤 Subir</button>
+        <button type="button" role="tab" id="tab-puntuar" aria-controls="guia-puntuar" aria-selected="false">⭐ Puntuar</button>
+        <button type="button" role="tab" id="tab-borrar" aria-controls="guia-borrar" aria-selected="false">🗑️ Borrar</button>
+        <button type="button" role="tab" id="tab-preguntar" aria-controls="guia-preguntar" aria-selected="false">🤖 Preguntar</button>
+      </div>
+
+      <div class="panel" role="tabpanel" id="guia-subir" aria-labelledby="tab-subir">
+        <h3>Subir un apunte</h3>
+        <div class="antes">
+          <strong>Antes de empezar, tenga a mano:</strong>
+          <ul>
+            <li>Su cuenta de GitHub (si no tiene, <a href="https://github.com/signup" target="_blank" rel="noopener">créela aquí</a>).</li>
+            <li>El archivo: PDF (lo mejor), Word, PowerPoint, fotos, R Markdown, HTML o texto. Máximo 50 MB.</li>
+            <li>La sigla del curso al que pertenece (por ejemplo, XS-2130).</li>
+          </ul>
+        </div>
+        <ol class="pasos">
+          <li><strong>Pulse «Subir un apunte».</strong> Se abre un formulario en GitHub. Si no ha iniciado sesión,
+            GitHub le pide entrar (<em>Sign in</em>) y después lo devuelve al formulario.</li>
+          <li><strong>Curso:</strong> elija el curso en la lista.</li>
+          <li><strong>Título:</strong> algo corto y claro, como «Resumen parcial 1» o «Notas de clase I-2026».
+            Es lo que verán los demás en la página.</li>
+          <li><strong>Archivo:</strong> arrastre el archivo al cuadro grande. En el celular, toque el cuadro y luego el
+            texto <em>«Paste, drop or click to add files»</em> para elegirlo. <strong>Espere</strong> a que aparezca un
+            enlace con el nombre del archivo: eso significa que ya terminó de subir.</li>
+          <li><strong>Descripción</strong> (opcional): semestre, profesor, temas que cubre…</li>
+          <li><strong>Marque las dos casillas</strong> de confirmación.</li>
+          <li><strong>Pulse el botón verde <em>«Create»</em></strong> al final del formulario.</li>
+        </ol>
+        <div class="despues">
+          <strong>¿Qué pasa después?</strong>
+          <ul>
+            <li>En 1 a 3 minutos, un robot comenta en esa misma página de GitHub (le llega un correo).</li>
+            <li>✅ Si el contenido corresponde al curso, <strong>se publica solo</strong>. Aparece aquí en unos
+              5 minutos; si no lo ve, recargue la página.</li>
+            <li>❌ Si el robot cree que no es del curso, le explica por qué. Responda con un comentario en esa página:
+              <code>/curso XS-0000</code> (con la sigla correcta) si eligió mal el curso, o
+              <code>/contenido-nuevo</code> y una explicación si el tema sí se vio en el curso. Un mantenedor lo revisará.</li>
+          </ul>
+        </div>
+        <details class="consejo">
+          <summary>📸 ¿Tiene fotos del cuaderno?</summary>
+          <p>Mejor escanéelas a PDF con el celular, que es gratis y queda más nítido: Google Drive → <em>+ → Escanear</em>,
+            Notas del iPhone → <em>Escanear documentos</em>, o la app Adobe Scan. Si igual sube fotos, súbalas
+            <strong>todas en el mismo formulario y en orden</strong>: el robot las une en un solo PDF.</p>
+        </details>
+        <details class="consejo">
+          <summary>📦 GitHub no me deja adjuntar el archivo</summary>
+          <p>Algunos formatos (<code>.Rmd</code>, <code>.html</code>, <code>.qmd</code>…) no se pueden adjuntar directamente.
+            Comprima el archivo en un <code>.zip</code> (clic derecho → <em>Comprimir</em>) y adjunte el <code>.zip</code>.</p>
+        </details>
+        <p><a class="boton primario" data-accion="subir" data-enlace="subir" target="_blank" rel="noopener">📤 Subir un apunte</a></p>
+      </div>
+
+      <div class="panel" role="tabpanel" id="guia-puntuar" aria-labelledby="tab-puntuar" hidden>
+        <h3>Puntuar un apunte</h3>
+        <ol class="pasos">
+          <li><strong>Busque el apunte</strong> en la lista de arriba y pulse el botón <strong>«⭐ Puntuar»</strong> de su tarjeta.</li>
+          <li>Se abre un formulario en GitHub con el apunte <strong>ya elegido</strong>. No cambie el campo «Apunte».</li>
+          <li><strong>Puntuación:</strong> elija de 1 (malo) a 5 (excelente).</li>
+          <li><strong>Justificación:</strong> explique por qué, con razones concretas y al menos 4 palabras.
+            <div class="ejemplos-voto">
+              <p>👍 <em>«Muy ordenado, trae todos los ejercicios resueltos del parcial 1 y se lee bien.»</em></p>
+              <p>👎 <em>«Bueno.»</em> o <em>«Me cae bien quien lo hizo.»</em> (se rechaza)</p>
+            </div>
+          </li>
+          <li>Marque la casilla <em>«Leí o usé este apunte…»</em> y pulse <strong><em>«Create»</em></strong>.</li>
+        </ol>
+        <div class="despues">
+          <strong>¿Qué pasa después?</strong>
+          <ul>
+            <li>En un minuto, el robot revisa su voto y le responde ✅ (registrado) o ❌ (con el motivo).</li>
+            <li>Si se lo rechaza por la justificación, no cree otro voto: <strong>responda con un comentario</strong> en
+              esa misma página con una justificación mejor y el robot lo revisa de nuevo.</li>
+            <li>El ranking se actualiza en unos minutos.</li>
+            <li>Cuenta <strong>un voto por persona y apunte</strong>: si vota de nuevo, vale el más reciente.
+              No puede puntuar sus propios apuntes. Su justificación es pública.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="panel" role="tabpanel" id="guia-borrar" aria-labelledby="tab-borrar" hidden>
+        <h3>Borrar un apunte suyo</h3>
+        <p class="alerta">⚠️ Solo puede borrar apuntes que <strong>usted subió</strong>, con la misma cuenta de GitHub.
+          Al borrarlo <strong>se pierden todos sus votos</strong> y no se puede deshacer.</p>
+        <ol class="pasos">
+          <li><strong>Busque su apunte</strong> en la lista (puede escribir su usuario de GitHub en el buscador).</li>
+          <li>Pulse <strong>«🗑️ Borrar»</strong>, abajo a la derecha de la tarjeta.</li>
+          <li>Se abre un formulario en GitHub con el apunte <strong>ya puesto</strong>. No lo cambie.</li>
+          <li><strong>Motivo</strong> (opcional) y pulse <strong><em>«Create»</em></strong>.</li>
+        </ol>
+        <div class="despues">
+          <strong>¿Qué pasa después?</strong>
+          <ul>
+            <li>El robot comprueba que usted lo subió y lo quita en unos minutos. Le avisa en esa misma página.</li>
+            <li>Si no fue usted quien lo subió, el robot no lo borra y le explica por qué.</li>
+          </ul>
+        </div>
+        <details class="consejo">
+          <summary>✏️ ¿Solo quiere corregir un error?</summary>
+          <p>Si lo borra y lo vuelve a subir, pierde los votos. Para conservarlos, reemplace el archivo por la versión
+            corregida con el <strong>mismo nombre</strong>; vea cómo en la
+            <a id="enlace-contribuir" target="_blank" rel="noopener">guía para contribuir</a>.</p>
+        </details>
+      </div>
+
+      <div class="panel" role="tabpanel" id="guia-preguntar" aria-labelledby="tab-preguntar" hidden>
+        <h3>Preguntar a la IA</h3>
+        <p><strong>Primero pruebe el buscador</strong> de arriba: entiende frases como «el mejor de regresión»,
+          «top 3 de muestreo» o «series de tiempo de este año», responde al instante y no necesita cuenta.</p>
+        <p>Para preguntas más abiertas, por ejemplo <em>«¿qué me sirve para repasar ANOVA antes del parcial?»</em>:</p>
+        <ol class="pasos">
+          <li>Pulse <strong>«Preguntar a la IA»</strong>. Si ya escribió algo en el buscador, use el enlace
+            <em>«¿No era eso? Pregúntele a la IA»</em>: copia su pregunta por usted.</li>
+          <li>Escriba o revise la pregunta y pulse <strong><em>«Create»</em></strong>.</li>
+          <li>En menos de un minuto la IA responde en esa página de GitHub (le llega un correo).</li>
+        </ol>
+        <div class="despues">
+          <strong>Tenga en cuenta</strong>
+          <ul>
+            <li>La IA solo conoce los apuntes y votos de este repositorio. No resuelve ejercicios.</li>
+            <li>Hay un límite gratuito de preguntas por día; vea el recuadro «🤖 Estado de la IA».</li>
+            <li>Puede equivocarse: revise siempre el apunte que le recomiende.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 class="subtitulo">GitHub está en inglés: mini glosario</h3>
+      <dl class="glosario">
+        <div><dt>Sign in / Sign up</dt><dd>Iniciar sesión / crear cuenta</dd></div>
+        <div><dt>Create</dt><dd>Enviar el formulario</dd></div>
+        <div><dt>Issue</dt><dd>La página donde queda su solicitud y donde responde el robot</dd></div>
+        <div><dt>Pull request (PR)</dt><dd>La propuesta de agregar su apunte; la crea el robot por usted</dd></div>
+        <div><dt>Comment</dt><dd>Responder en esa página</dd></div>
+        <div><dt>Closed</dt><dd>Terminado: el robot ya procesó su solicitud</dd></div>
+      </dl>
+
+      <h3 class="subtitulo">Preguntas frecuentes</h3>
+      <details class="faq"><summary>¿Se pueden subir exámenes?</summary>
+        <p>Sí, también prácticas y quices. Si el material es de un profesor (o son sus presentaciones), pídale permiso antes.</p></details>
+      <details class="faq"><summary>Subí un apunte y no aparece</summary>
+        <p>Abra la página de su solicitud en GitHub (le llegó un correo, o búsquela en
+          <a href="https://github.com/issues" target="_blank" rel="noopener">github.com/issues</a>) y lea el comentario del robot.
+          Si dice que se publicó, espere 5 minutos y recargue esta página con <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd>.</p></details>
+      <details class="faq"><summary>¿Cómo funciona el orden «Mejor puntuados»?</summary>
+        <p>Usa un promedio bayesiano: un apunte con 1 voto de 5 ★ no supera a uno con 30 votos de 4.8 ★.
+          En cada apunte se muestra siempre su promedio real y cuántos votos tiene.</p></details>
+      <details class="faq"><summary>¿Quién puede ver mi nombre?</summary>
+        <p>Su usuario de GitHub aparece como autor de lo que sube y junto a sus votos. Todo es público.</p></details>
+      <details class="faq"><summary>Encontré un apunte con errores o que no debería estar</summary>
+        <p>Puntúelo explicando el problema; si es material que no debería compartirse, abra un aviso en
+          <a id="enlace-issues" target="_blank" rel="noopener">Issues</a> para que un mantenedor lo revise.</p></details>
+    </section>
 
     <section id="contribuyentes" class="info">
       <h2>🏆 Contribuyentes</h2>
       <p class="nota">Calidad por encima de cantidad: primero cuenta el promedio de estrellas de sus apuntes y, si
-        empatan, quien haya subido más apuntes. Quien aún no tiene votos cuenta como 3.5 ★: queda por encima de los
-        mal puntuados.</p>
+        empatan, quien haya subido más apuntes. Quien aún no tiene votos cuenta como 3.5 ★.</p>
       <ol id="lista-contribuyentes" class="contribuyentes"></ol>
     </section>
-
-    <section id="como-funciona" class="info">
-      <h2>¿Cómo funciona?</h2>
-      <ol>
-        <li><strong>Leer:</strong> abra cualquier apunte con «Ver». No necesita cuenta.</li>
-        <li><strong>Buscar o preguntar:</strong> escriba como habla: «mejor apunte de regresión», «DOE con más de 4 estrellas»,
-          «top 3 de muestreo», «series de tiempo de este año». Para preguntas más abiertas, use «Pregúntele a la IA».</li>
-        <li><strong>Puntuar:</strong> pulse «Puntuar», elija de 1 a 5 estrellas y <em>explique por qué</em>.
-          Necesita una cuenta gratuita de GitHub (no necesita saber Git). Se cuenta un voto por persona y apunte;
-          si vota otra vez, vale el más reciente. Las justificaciones son públicas.</li>
-        <li><strong>Subir:</strong> pulse «Subir un apunte», elija el curso y arrastre su archivo
-          (PDF, Word, PowerPoint, fotos…). Un robot revisa que el contenido sea del curso y, si coincide, lo publica solo.</li>
-      </ol>
-      <p class="nota">El orden «Mejor puntuados» usa un promedio bayesiano: un apunte con 1 voto de 5★ no supera
-        a uno con 30 votos de 4.8★. Se muestra siempre el promedio real y el número de votos.</p>
-      <p class="nota" id="generado"></p>
-    </section>
   </main>
+
+  <footer class="pie">
+    <div class="contenedor">
+      <p>Hecho por estudiantes de Estadística de la UCR. Cada apunte pertenece a su autor(a).</p>
+      <p class="nota" id="generado"></p>
+    </div>
+  </footer>
+
+  <dialog id="dialogo" class="dialogo" aria-labelledby="dialogo-titulo">
+    <form method="dialog">
+      <h2 id="dialogo-titulo"></h2>
+      <div id="dialogo-cuerpo"></div>
+      <label class="no-mostrar" id="dialogo-recordar"><input type="checkbox" id="dialogo-check"> No volver a mostrar esto</label>
+      <div class="dialogo-botones">
+        <button value="cancelar" class="boton">Cancelar</button>
+        <a id="dialogo-seguir" class="boton primario" target="_blank" rel="noopener">Continuar en GitHub →</a>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="modal-subir">
+    <ol class="pasos compactos">
+      <li>Si GitHub se lo pide, <strong>inicie sesión</strong> (<em>Sign in</em>).</li>
+      <li>Elija el <strong>curso</strong> y escriba un <strong>título</strong> corto.</li>
+      <li><strong>Arrastre el archivo</strong> al cuadro «Archivo» y espere a que aparezca el enlace.</li>
+      <li>Marque las casillas y pulse el botón verde <strong><em>«Create»</em></strong>.</li>
+    </ol>
+    <p class="nota">Un robot revisa que sea del curso y le responde ahí mismo en 1 a 3 minutos.
+      <a href="#guia-subir" data-tab="subir" data-cerrar>Ver la guía completa</a></p>
+  </template>
+  <template id="modal-puntuar">
+    <p>Va a puntuar <strong class="dialogo-apunte"></strong>.</p>
+    <ol class="pasos compactos">
+      <li>Si GitHub se lo pide, <strong>inicie sesión</strong>. No cambie el campo «Apunte».</li>
+      <li>Elija de <strong>1 a 5 estrellas</strong>.</li>
+      <li>Explique <strong>por qué</strong>, con razones concretas (mínimo 4 palabras).</li>
+      <li>Marque la casilla y pulse <strong><em>«Create»</em></strong>.</li>
+    </ol>
+    <p class="nota">El robot confirma su voto en un minuto. <a href="#guia-puntuar" data-tab="puntuar" data-cerrar>Ver la guía completa</a></p>
+  </template>
+  <template id="modal-borrar">
+    <p>Va a pedir que se borre <strong class="dialogo-apunte"></strong>.</p>
+    <p class="alerta">⚠️ Solo funciona si <strong>usted lo subió</strong>, con la misma cuenta de GitHub.
+      Se pierden todos sus votos y no se puede deshacer.</p>
+    <ol class="pasos compactos">
+      <li>Si GitHub se lo pide, <strong>inicie sesión</strong>. No cambie el campo «Apunte».</li>
+      <li>Escriba un motivo si quiere y pulse <strong><em>«Create»</em></strong>.</li>
+    </ol>
+    <p class="nota">¿Solo quiere corregirlo? <a href="#guia-borrar" data-tab="borrar" data-cerrar>Vea cómo sin perder los votos</a>.</p>
+  </template>
+  <template id="modal-preguntar">
+    <ol class="pasos compactos">
+      <li>Si GitHub se lo pide, <strong>inicie sesión</strong>.</li>
+      <li>Escriba o revise su pregunta y pulse <strong><em>«Create»</em></strong>.</li>
+      <li>La IA le responde ahí mismo en menos de un minuto.</li>
+    </ol>
+    <p class="nota">Para búsquedas simples, el buscador de esta página es instantáneo y no pide cuenta.</p>
+  </template>
 
   <template id="tpl-apunte">
     <article class="apunte">
       <div class="apunte-principal">
+        <p class="etiquetas"><span class="sigla"></span><span class="formato"></span></p>
         <h3 class="titulo"></h3>
-        <p class="meta"><span class="sigla"></span> · <span class="autor"></span> · <span class="fecha"></span> · <span class="formato"></span>
-          · <a class="borrar" target="_blank" rel="noopener" title="Solo quien lo subió (o un mantenedor) puede borrarlo">Borrar</a></p>
+        <p class="meta">por <span class="autor"></span> · <span class="fecha"></span></p>
       </div>
       <div class="puntaje">
         <span class="estrellas" aria-hidden="true"></span>
         <span class="valor"></span>
       </div>
       <div class="botones">
-        <a class="boton primario abrir" target="_blank" rel="noopener">Ver</a>
-        <a class="boton puntuar" target="_blank" rel="noopener">Puntuar</a>
+        <a class="boton primario abrir" target="_blank" rel="noopener">📖 Ver</a>
+        <a class="boton puntuar" data-accion="puntuar" target="_blank" rel="noopener">⭐ Puntuar</a>
       </div>
+      <a class="borrar" data-accion="borrar" target="_blank" rel="noopener" title="Solo quien lo subió puede borrarlo">🗑️ Borrar</a>
       <details class="opiniones">
         <summary></summary>
         <ul></ul>

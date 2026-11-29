@@ -7,10 +7,18 @@ body:
   - type: markdown
     attributes:
       value: |
-        Para búsquedas simples («mejor apunte de regresión», «DOE con más de 4 estrellas») use el buscador
-        de la página del ranking: responde al instante. Aquí puede hacer preguntas más abiertas,
-        por ejemplo «¿qué apuntes me sirven para repasar ANOVA antes del parcial?».
-        Un robot responderá en este issue en menos de un minuto.
+        ## 🤖 Preguntar a la IA
+
+        💡 Para búsquedas simples («el mejor de regresión», «DOE con más de 4 estrellas») use el buscador de la
+        página: responde al instante y no pide cuenta.
+
+        Aquí puede hacer preguntas más abiertas, por ejemplo
+        «¿qué apuntes me sirven para repasar ANOVA antes del parcial?».
+        1. Escriba su pregunta en el cuadro.
+        2. Pulse el botón verde **«Create»**.
+        3. La IA le responde aquí mismo en menos de un minuto (le llega un correo).
+
+        La IA solo conoce los apuntes y votos del repositorio, no resuelve ejercicios y puede equivocarse.
   - type: textarea
     id: pregunta
     attributes:

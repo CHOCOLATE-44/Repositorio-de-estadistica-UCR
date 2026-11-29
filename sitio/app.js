@@ -41,7 +41,7 @@
   function escribirURL() {
     const p = new URLSearchParams();
     for (const [k, el] of Object.entries(f)) if (el.value && !(k === "min" && el.value === "0") && !(k === "orden" && el.value === "ranking")) p.set(k, el.value);
-    history.replaceState(null, "", p.toString() ? `?${p}` : location.pathname);
+    history.replaceState(null, "", (p.toString() ? `?${p}` : location.pathname) + location.hash);
   }
 
   // Combina los controles con lo que se entendió de la consulta escrita (la consulta manda).
@@ -99,6 +99,7 @@
     const mb = a.tamano_kb / 1024;
     n.querySelector(".formato").textContent =
       `${a.formato.toUpperCase()} · ${mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, a.tamano_kb)} KB`}`;
+    for (const sel of [".puntuar", ".borrar"]) n.querySelector(sel).dataset.apunte = `«${a.titulo}» (${a.curso})`;
     n.querySelector(".estrellas").textContent = a.votos ? estrellas(a.promedio) : "";
     n.querySelector(".valor").textContent = a.votos ? `${a.promedio.toFixed(1)} · ${a.votos} voto${a.votos === 1 ? "" : "s"}` : "Sin votos aún";
     n.querySelector(".puntaje").title = a.votos ? `Promedio ${a.promedio} de ${a.votos} votos` : "Aún no tiene votos";
@@ -135,8 +136,13 @@
     $("#preguntar-ia").href = urlGitHub(`/issues/new?${p}`);
   }
 
+  function hayFiltros() {
+    return Object.entries(f).some(([k, el]) => el.value && !(k === "min" && el.value === "0") && !(k === "orden" && el.value === "ranking"));
+  }
+
   function pintar() {
     escribirURL();
+    $("#limpiar").hidden = !hayFiltros();
     const e = filtrosEfectivos();
     const lista = filtrar(e);
     const cont = $("#resultados");
@@ -294,7 +300,99 @@
     } catch (e) { /* sin conexión a la API de GitHub: no se muestra */ }
   }
 
+  // Cifras de la portada.
+  function pintarCifras() {
+    const fmt = (n) => n.toLocaleString("es-CR");
+    $("#c-apuntes").textContent = fmt(datos.apuntes.length);
+    $("#c-cursos").textContent = fmt(new Set(datos.apuntes.map((a) => a.curso)).size);
+    $("#c-votos").textContent = fmt(datos.apuntes.reduce((s, a) => s + a.votos, 0));
+    $("#c-autores").textContent = fmt(new Set(datos.apuntes.map((a) => a.autor).filter((x) => x && x !== "desconocido")).size);
+    $("#cifras").hidden = false;
+  }
+
+  // Pestañas de la guía; el enlace #guia-<nombre> abre la pestaña correspondiente.
+  function abrirPestana(nombre, desplazar) {
+    const tab = document.getElementById(`tab-${nombre}`);
+    if (!tab) return;
+    for (const t of document.querySelectorAll(".pestanas [role=tab]")) {
+      const activa = t === tab;
+      t.setAttribute("aria-selected", activa);
+      t.tabIndex = activa ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !activa;
+    }
+    if (desplazar) $("#guia").scrollIntoView();
+  }
+  function iniciarPestanas() {
+    const tabs = [...document.querySelectorAll(".pestanas [role=tab]")];
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => abrirPestana(t.id.slice(4)));
+      t.addEventListener("keydown", (ev) => {
+        const d = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
+        if (!d) return;
+        const otra = tabs[(i + d + tabs.length) % tabs.length];
+        abrirPestana(otra.id.slice(4)); otra.focus();
+      });
+    });
+  }
+  // Enlace directo a una guía (…#guia-borrar): se abre cuando ya cargó la lista, para que no se corra.
+  function irAGuiaDelEnlace() {
+    const m = /^#guia-(\w+)/.exec(location.hash);
+    if (m) abrirPestana(m[1], true);
+    else if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }
+
+  // Antes de mandar a un formulario de GitHub se explica qué hacer ahí y qué pasa después.
+  const TITULOS = { subir: "📤 Subir un apunte", puntuar: "⭐ Puntuar un apunte", borrar: "🗑️ Borrar un apunte", preguntar: "🤖 Preguntar a la IA" };
+  const leerPref = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const guardarPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } };
+  function iniciarDialogo() {
+    const dlg = $("#dialogo");
+    if (typeof dlg.showModal !== "function") return;  // navegador viejo: se va directo a GitHub
+    document.addEventListener("click", (ev) => {
+      const enlace = ev.target.closest("a[data-accion]");
+      if (!enlace || !enlace.href || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+      const accion = enlace.dataset.accion;
+      const recordable = accion !== "borrar";  // borrar siempre avisa
+      if (recordable && leerPref(`guia-vista-${accion}`)) return;
+      ev.preventDefault();
+      $("#dialogo-titulo").textContent = TITULOS[accion];
+      const cuerpo = $("#dialogo-cuerpo");
+      cuerpo.replaceChildren($(`#modal-${accion}`).content.cloneNode(true));
+      for (const el of cuerpo.querySelectorAll(".dialogo-apunte")) el.textContent = enlace.dataset.apunte || "este apunte";
+      $("#dialogo-recordar").hidden = !recordable;
+      $("#dialogo-check").checked = false;
+      const seguir = $("#dialogo-seguir");
+      seguir.href = enlace.href;
+      seguir.textContent = accion === "borrar" ? "Sí, ir a borrarlo en GitHub →" : "Continuar en GitHub →";
+      seguir.onclick = () => {
+        if (recordable && $("#dialogo-check").checked) guardarPref(`guia-vista-${accion}`, "1");
+        dlg.close();
+      };
+      dlg.showModal();
+    });
+    // Enlaces internos del diálogo (p. ej. «Ver la guía completa») lo cierran.
+    dlg.addEventListener("click", (ev) => {
+      if (ev.target === dlg || ev.target.closest("[data-cerrar]")) dlg.close();
+    });
+    // Cualquier enlace con data-tab abre esa pestaña de la guía.
+    document.addEventListener("click", (ev) => {
+      const t = ev.target.closest("[data-tab]");
+      if (!t) return;
+      ev.preventDefault();
+      abrirPestana(t.dataset.tab, true);
+      history.replaceState(null, "", `${location.search}#guia-${t.dataset.tab}`);
+    });
+  }
+
+  function buscar(texto) {
+    f.texto.value = texto;
+    pintar();
+    $("#apuntes").scrollIntoView();
+  }
+
   async function iniciar() {
+    iniciarPestanas();
+    iniciarDialogo();
     try {
       const r = await fetch("data/puntuaciones.json", { cache: "no-cache" });
       datos = await r.json();
@@ -312,7 +410,13 @@
       }
       grupo.append(new Option(`${c.sigla} ${c.nombre}`, c.sigla));
     }
-    $("#btn-subir").href = urlGitHub("/issues/new?template=subir-apunte.yml");
+    const urlSubir = urlGitHub("/issues/new?template=subir-apunte.yml");
+    $("#btn-subir").href = urlSubir;
+    for (const a of document.querySelectorAll('[data-enlace="subir"]')) a.href = urlSubir;
+    $("#btn-preguntar").href = urlGitHub("/issues/new?template=preguntar.yml");
+    $("#nav-github").href = urlGitHub("");
+    $("#enlace-contribuir").href = urlGitHub(`/blob/${datos.rama}/CONTRIBUIR.md#actualizar-o-borrar-un-apunte`);
+    $("#enlace-issues").href = urlGitHub("/issues");
     $("#generado").textContent = `Datos actualizados: ${new Date(datos.generado).toLocaleString("es-CR")}`;
     leerURL();
     for (const el of Object.values(f)) el.addEventListener("input", pintar);
@@ -322,9 +426,18 @@
       masFiltros.setAttribute("aria-expanded", abierto);
       masFiltros.textContent = abierto ? "Menos filtros" : "Más filtros";
     });
+    $("#form-buscar").addEventListener("submit", (ev) => { ev.preventDefault(); buscar(f.texto.value); });
+    for (const chip of document.querySelectorAll("[data-ejemplo]")) chip.addEventListener("click", () => buscar(chip.dataset.ejemplo));
+    $("#limpiar").addEventListener("click", () => {
+      f.texto.value = ""; f.curso.value = ""; f.min.value = "0"; f.fecha.value = ""; f.orden.value = "ranking";
+      pintar();
+    });
     pintar();
+    pintarCifras();
     pintarContribuyentes();
-    pintarEstadoIA();
+    irAGuiaDelEnlace();
+    // El recuadro de la IA aparece después y empuja todo: se vuelve a ubicar la guía.
+    pintarEstadoIA().then(() => { if (location.hash && !$("#estado-ia").hidden) irAGuiaDelEnlace(); });
   }
   iniciar();
 })();

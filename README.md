@@ -1,34 +1,120 @@
-# Repositorio carrera de Estadística UCR
+<div align="center">
 
-Apuntes de los cursos del **Bachillerato en Estadística (plan 02) de la Universidad de Costa Rica**,
-hechos por estudiantes y **puntuados por la comunidad**, para que quien llegue después vaya directo a los mejores.
+# 📊 Apuntes de Estadística UCR
 
-## 👉 [Ver los apuntes](https://chocolate-44.github.io/Repositorio-de-estadistica-UCR/)
+**Los mejores apuntes del Bachillerato en Estadística (plan 02) de la UCR, hechos y puntuados por estudiantes.**
 
-No necesita cuenta para leer. Elija su curso y pulse **«Ver»**: los PDF se abren con todas sus páginas,
-también en el celular.
+### [👉 Ver los apuntes](https://chocolate-44.github.io/Repositorio-de-estadistica-UCR/)
+
+[📤 Subir un apunte](https://github.com/CHOCOLATE-44/Repositorio-de-estadistica-UCR/issues/new?template=subir-apunte.yml) ·
+[🤖 Preguntar a la IA](https://github.com/CHOCOLATE-44/Repositorio-de-estadistica-UCR/issues/new?template=preguntar.yml) ·
+[📘 Guía paso a paso](https://chocolate-44.github.io/Repositorio-de-estadistica-UCR/#guia)
+
+</div>
+
+---
 
 ## ¿Qué quiere hacer?
 
-| Quiero… | Cómo | ¿Necesito cuenta de GitHub? |
-|---|---|---|
-| 📖 **Leer o descargar** apuntes | Entre a la [página de apuntes](https://chocolate-44.github.io/Repositorio-de-estadistica-UCR/) y pulse «Ver». | No |
-| 🔎 **Buscar** | Escriba como habla en el buscador de la página: «mejor apunte de regresión», «DOE con más de 4 estrellas». | No |
-| 📤 **Subir** un apunte, examen o presentación | [Formulario «Subir un apunte»](https://github.com/CHOCOLATE-44/Repositorio-de-estadistica-UCR/issues/new?template=subir-apunte.yml): elija el curso y arrastre el archivo (PDF, Word, PowerPoint, fotos, R Markdown…). Si coincide con el curso, **se publica solo** en unos minutos. | Sí (gratis) |
-| ⭐ **Puntuar** un apunte | Botón «Puntuar» en la página: de 1 a 5 estrellas y **explique por qué** (obligatorio). | Sí (gratis) |
-| ❓ **Preguntar** a la IA | [Formulario «Preguntar»](https://github.com/CHOCOLATE-44/Repositorio-de-estadistica-UCR/issues/new?template=preguntar.yml): «¿qué me sirve para repasar ANOVA?». | Sí (gratis) |
-| 🗑️ **Borrar** un apunte suyo | Enlace «Borrar» debajo del apunte en la página. Solo quien lo subió puede hacerlo. | Sí (gratis) |
+| Quiero… | ¿Necesito cuenta? | Dónde |
+|---|:---:|---|
+| 📖 **Leer o descargar** apuntes | No | [Página de apuntes](https://chocolate-44.github.io/Repositorio-de-estadistica-UCR/) → botón **«Ver»** |
+| 🔎 **Buscar** | No | Buscador de la página: escriba como habla, por ejemplo «el mejor de regresión» |
+| 📤 **Subir** un apunte, examen o presentación | Sí, gratis | [Formulario «Subir un apunte»](https://github.com/CHOCOLATE-44/Repositorio-de-estadistica-UCR/issues/new?template=subir-apunte.yml) |
+| ⭐ **Puntuar** un apunte | Sí, gratis | Botón **«Puntuar»** en la tarjeta del apunte |
+| 🗑️ **Borrar** un apunte suyo | Sí, gratis | Botón **«Borrar»** en la tarjeta del apunte |
+| 🤖 **Preguntar** a la IA | Sí, gratis | [Formulario «Preguntar»](https://github.com/CHOCOLATE-44/Repositorio-de-estadistica-UCR/issues/new?template=preguntar.yml) |
 
-La cuenta de GitHub se crea gratis en [github.com/signup](https://github.com/signup); no hace falta saber
-programar ni usar Git.
+> **¿No tiene cuenta de GitHub?** Créela gratis en [github.com/signup](https://github.com/signup): solo pide correo y
+> contraseña. **No necesita saber programar ni usar Git**; todo se hace con formularios.
 
-### Preguntas frecuentes
-- **¿Se pueden subir exámenes?** Sí. Si es de un profesor (o son sus presentaciones), pídale permiso antes.
-- **¿Por qué rechazaron mi apunte?** El robot lo compara con la carta al estudiante del curso. Si el tema
-  sí es del curso, responda `/contenido-nuevo` en su issue; si se equivocó de curso, responda
-  `/curso XS-0000` con la sigla correcta. Detalles en [CONTRIBUIR.md](CONTRIBUIR.md).
-- **Tengo fotos del cuaderno.** Mejor escanéelas a PDF con el celular; si sube fotos, súbalas todas en el
-  mismo formulario y en orden: el robot las une en un solo PDF.
+---
+
+## 📤 Subir un apunte, paso a paso
+
+**Tenga a mano:** su cuenta de GitHub, el archivo (PDF es lo mejor; máximo 50 MB) y la sigla del curso.
+
+1. Abra el [formulario «Subir un apunte»](https://github.com/CHOCOLATE-44/Repositorio-de-estadistica-UCR/issues/new?template=subir-apunte.yml). Si GitHub le pide
+   iniciar sesión (*Sign in*), hágalo y lo devuelve al formulario.
+2. **Curso:** elíjalo en la lista.
+3. **Título:** corto y claro, por ejemplo «Resumen parcial 1» o «Notas de clase I-2026».
+4. **Archivo:** arrastre el archivo al cuadro. En el celular, toque el cuadro y luego
+   *«Paste, drop or click to add files»*. **Espere** a que aparezca un enlace con el nombre del archivo.
+5. **Descripción** (opcional): semestre, profesor, temas.
+6. Marque las dos casillas y pulse el botón verde **«Create»**.
+
+**¿Qué pasa después?**
+- En 1 a 3 minutos un robot comenta en esa página (le llega un correo).
+- ✅ Si el contenido es del curso, **se publica solo**: aparece en la página en unos 5 minutos.
+- ❌ Si el robot cree que no es del curso, le explica por qué. Responda con un comentario:
+  - `/curso XS-0000` (con la sigla correcta) si eligió mal el curso, o
+  - `/contenido-nuevo` y una explicación si el tema sí se vio en el curso. Un mantenedor lo revisará.
+
+<details><summary>📸 Tengo fotos del cuaderno</summary>
+
+Mejor escanéelas a PDF con el celular (gratis): Google Drive → *+ → Escanear*, Notas del iPhone →
+*Escanear documentos* o Adobe Scan. Si igual sube fotos, súbalas **todas en el mismo formulario y en orden**:
+el robot las une en un solo PDF.
+</details>
+
+<details><summary>📦 GitHub no me deja adjuntar el archivo</summary>
+
+Algunos formatos (`.Rmd`, `.html`, `.qmd`…) no se pueden adjuntar directamente. Comprímalo en un `.zip` y
+adjunte el `.zip`.
+</details>
+
+## ⭐ Puntuar un apunte
+
+1. En la [página](https://chocolate-44.github.io/Repositorio-de-estadistica-UCR/), busque el apunte y pulse **«⭐ Puntuar»**. El formulario se abre con el apunte ya elegido;
+   no cambie ese campo.
+2. Elija de **1 a 5 estrellas**.
+3. Explique **por qué** con razones concretas (mínimo 4 palabras).
+   👍 *«Muy ordenado, trae los ejercicios resueltos del parcial 1.»* · 👎 *«Bueno.»*
+4. Marque la casilla y pulse **«Create»**.
+
+El robot confirma en un minuto. Si rechaza la justificación, **responda con un comentario** con una mejor (no
+cree otro voto). Cuenta un voto por persona y apunte (vale el más reciente) y no puede puntuar los suyos.
+
+## 🗑️ Borrar un apunte suyo
+
+> ⚠️ Solo funciona si **usted lo subió** con la misma cuenta. **Se pierden todos sus votos** y no se puede deshacer.
+
+1. En la [página](https://chocolate-44.github.io/Repositorio-de-estadistica-UCR/), busque su apunte (puede escribir su usuario en el buscador).
+2. Pulse **«🗑️ Borrar»**, abajo a la derecha de la tarjeta.
+3. El formulario se abre con el apunte ya puesto. Escriba un motivo si quiere y pulse **«Create»**.
+
+El robot comprueba que usted lo subió y lo quita en unos minutos. ¿Solo quiere corregir un error? Para
+conservar los votos, reemplace el archivo por uno con el **mismo nombre**: vea [CONTRIBUIR.md](CONTRIBUIR.md#actualizar-o-borrar-un-apunte).
+
+## 🤖 Preguntar a la IA
+
+Para búsquedas simples use el buscador de la página: es instantáneo. Para preguntas abiertas, como
+*«¿qué me sirve para repasar ANOVA antes del parcial?»*, use el
+[formulario «Preguntar»](https://github.com/CHOCOLATE-44/Repositorio-de-estadistica-UCR/issues/new?template=preguntar.yml): la IA responde ahí en menos de un minuto.
+Solo conoce los apuntes y votos del repositorio y puede equivocarse.
+
+---
+
+## 🇬🇧 GitHub está en inglés: mini glosario
+
+| En GitHub | Significa |
+|---|---|
+| *Sign in* / *Sign up* | Iniciar sesión / crear cuenta |
+| *Create* | Enviar el formulario |
+| *Issue* | La página donde queda su solicitud y donde responde el robot |
+| *Pull request* (PR) | La propuesta de agregar su apunte; la crea el robot por usted |
+| *Comment* | Responder en esa página |
+| *Closed* | Terminado: el robot ya procesó su solicitud |
+
+## Preguntas frecuentes
+
+- **¿Se pueden subir exámenes?** Sí, también prácticas y quices. Si es material de un profesor (o sus
+  presentaciones), pídale permiso antes.
+- **Subí un apunte y no aparece.** Abra su solicitud (le llegó un correo, o búsquela en
+  [github.com/issues](https://github.com/issues)) y lea el comentario del robot. Si dice que se publicó, espere
+  5 minutos y recargue la página con <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd>.
+- **¿Cómo funciona «Mejor puntuados»?** Con un promedio bayesiano: 1 voto de 5 ★ no supera a 30 votos de 4.8 ★.
+  Siempre se muestra el promedio real y el número de votos.
 - **¿Cuánto falta para que la IA se reinicie?** Mírelo en el recuadro «🤖 Estado de la IA» de la página.
 
 ---

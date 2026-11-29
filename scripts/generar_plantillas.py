@@ -27,11 +27,27 @@ body:
   - type: markdown
     attributes:
       value: |
-        ¡Gracias por compartir! Complete el formulario y **arrastre su archivo** al cuadro «Archivo»: PDF, Word, PowerPoint, fotos (JPG/PNG), Markdown, R Markdown, HTML o texto.
-        Si GitHub no le deja adjuntar un formato (`.Rmd`, `.html`…), comprímalo en un `.zip`.
+        ## 📤 ¡Gracias por compartir!
 
-        📸 **¿Fotos de su cuaderno?** Mejor escanéelas a PDF con el celular (gratis): Google Drive → *+ → Escanear*, Notas del iPhone → *Escanear documentos* o Adobe Scan. Quedan más nítidas. Si sube fotos, súbalas todas en este mismo formulario y en orden: el robot las une en un solo PDF.
-        Un proceso automático revisará que el contenido corresponda al curso y le avisará aquí.
+        **Cómo llenar este formulario (2 minutos):**
+        1. **Curso:** elíjalo en la lista.
+        2. **Título:** corto y claro, por ejemplo «Resumen parcial 1». Es lo que verán los demás.
+        3. **Archivo:** arrastre su archivo al cuadro. En el celular, toque el cuadro y luego *«Paste, drop or click to add files»*.
+           **Espere** a que aparezca un enlace con el nombre del archivo: eso significa que ya subió.
+        4. Marque las casillas de confirmación y pulse el botón verde **«Create»** al final.
+
+        **¿Qué pasa después?** En 1 a 3 minutos un robot comenta aquí mismo (le llega un correo).
+        ✅ Si el contenido es del curso, **se publica solo** y aparece en la página en unos 5 minutos.
+        ❌ Si no, le explica por qué y cómo responder (`/curso XS-0000` o `/contenido-nuevo`).
+
+        <details><summary>📸 ¿Fotos del cuaderno? 📦 ¿Formato que GitHub no acepta?</summary>
+
+        - Mejor escanee las fotos a PDF con el celular (gratis): Google Drive → *+ → Escanear*, Notas del iPhone → *Escanear documentos* o Adobe Scan.
+          Si igual sube fotos, súbalas **todas en este mismo formulario y en orden**: el robot las une en un solo PDF.
+        - Si GitHub no le deja adjuntar un formato (`.Rmd`, `.html`, `.qmd`…), comprímalo en un `.zip` y adjunte el `.zip`.
+        </details>
+
+        Formatos: PDF (lo mejor), Word, PowerPoint, fotos (JPG/PNG), Markdown, R Markdown, Quarto, HTML, texto o código R.
   - type: dropdown
     id: curso
     attributes:
@@ -44,14 +60,14 @@ body:
     id: titulo
     attributes:
       label: Título
-      description: Corto y descriptivo. Ej. «Resumen completo parcial 1» o «Notas de clase I-2026».
+      description: Corto y descriptivo. Ej. «Resumen completo parcial 1» o «Notas de clase I-2026». Es lo que se muestra en la página.
     validations:
       required: true
   - type: textarea
     id: archivo
     attributes:
       label: Archivo
-      description: Arrastre aquí su archivo o un .zip (máx. {cfg['validacion']['tamano_maximo_mb']} MB). Espere a que termine de subir antes de enviar.
+      description: Arrastre aquí su archivo o un .zip (máx. {cfg['validacion']['tamano_maximo_mb']} MB). Espere a que aparezca el enlace del archivo antes de pulsar «Create».
       placeholder: Arrastre su archivo aquí…
     validations:
       required: true
@@ -59,7 +75,7 @@ body:
     id: descripcion
     attributes:
       label: Descripción
-      description: Opcional. Semestre, temas que cubre…
+      description: Opcional. Semestre, profesor, temas que cubre…
   - type: checkboxes
     id: confirmacion
     attributes:
@@ -80,8 +96,19 @@ body:
   - type: markdown
     attributes:
       value: |
-        Lo más fácil es usar el botón **«Puntuar»** en la página del ranking: rellena el apunte por usted.
-        Cuenta un voto por persona y apunte (si vota de nuevo, vale el más reciente). Su justificación será pública.
+        ## ⭐ Puntuar un apunte
+
+        **Cómo llenar este formulario:**
+        1. **Apunte:** ya viene puesto si llegó desde el botón «Puntuar» de la página. **No lo cambie.**
+        2. **Puntuación:** de 1 (malo) a 5 (excelente).
+        3. **Justificación:** razones concretas, mínimo {cfg['votos']['min_palabras_justificacion']} palabras.
+           👍 «Muy ordenado, trae los ejercicios resueltos del parcial 1 y se lee bien.» · 👎 «Bueno.»
+        4. Marque la casilla y pulse el botón verde **«Create»**.
+
+        **¿Qué pasa después?** En un minuto el robot responde aquí ✅ (registrado) o ❌ (con el motivo).
+        Si se lo rechaza por la justificación, **responda con un comentario** aquí mismo con una mejor; no cree otro voto.
+        Cuenta un voto por persona y apunte (si vota de nuevo, vale el más reciente). No puede puntuar sus propios apuntes.
+        Su justificación será pública.
   - type: input
     id: apunte
     attributes:
@@ -129,8 +156,19 @@ body:
   - type: markdown
     attributes:
       value: |
-        Lo más fácil es usar el botón **«Borrar»** en la página del ranking: rellena el apunte por usted.
-        Solo se borra si usted lo subió (o es mantenedor). **Se pierden sus votos** y no se puede deshacer.
+        ## 🗑️ Borrar un apunte
+
+        > ⚠️ Solo se borra si **usted lo subió** con esta misma cuenta (o es mantenedor).
+        > **Se pierden todos sus votos** y no se puede deshacer.
+
+        1. **Apunte:** ya viene puesto si llegó desde el botón «Borrar» de la página. **No lo cambie.**
+        2. **Motivo:** opcional.
+        3. Pulse el botón verde **«Create»**.
+
+        **¿Qué pasa después?** El robot comprueba que usted lo subió y lo quita en unos minutos; le avisa aquí.
+
+        ✏️ **¿Solo quiere corregir un error?** Para no perder los votos, reemplace el archivo por la versión
+        corregida con el mismo nombre: vea «Actualizar o borrar un apunte» en CONTRIBUIR.md.
   - type: input
     id: apunte
     attributes:
@@ -154,10 +192,18 @@ body:
   - type: markdown
     attributes:
       value: |
-        Para búsquedas simples («mejor apunte de regresión», «DOE con más de 4 estrellas») use el buscador
-        de la página del ranking: responde al instante. Aquí puede hacer preguntas más abiertas,
-        por ejemplo «¿qué apuntes me sirven para repasar ANOVA antes del parcial?».
-        Un robot responderá en este issue en menos de un minuto.
+        ## 🤖 Preguntar a la IA
+
+        💡 Para búsquedas simples («el mejor de regresión», «DOE con más de 4 estrellas») use el buscador de la
+        página: responde al instante y no pide cuenta.
+
+        Aquí puede hacer preguntas más abiertas, por ejemplo
+        «¿qué apuntes me sirven para repasar ANOVA antes del parcial?».
+        1. Escriba su pregunta en el cuadro.
+        2. Pulse el botón verde **«Create»**.
+        3. La IA le responde aquí mismo en menos de un minuto (le llega un correo).
+
+        La IA solo conoce los apuntes y votos del repositorio, no resuelve ejercicios y puede equivocarse.
   - type: textarea
     id: pregunta
     attributes:
