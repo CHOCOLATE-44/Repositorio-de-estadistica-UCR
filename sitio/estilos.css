@@ -184,6 +184,26 @@ code, kbd { font: .88em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
 .no-mostrar { display: flex; align-items: center; gap: 8px; font-size: .88rem; color: var(--suave); margin-top: 6px; }
 .dialogo-botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
 
+/* Top contribuidores */
+.top-contrib { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio);
+  padding: 14px 16px; margin-bottom: 16px; box-shadow: var(--sombra); }
+.top-cabeza { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+.top-cabeza h2 { margin: 0; font-size: 1.1rem; }
+.top-cabeza a { font-size: .9rem; font-weight: 500; }
+.podio { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.podio button { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  font: inherit; color: var(--texto); background: var(--fondo); border: 1px solid var(--borde); border-radius: 12px;
+  padding: 12px 8px; cursor: pointer; transition: border-color .15s, transform .15s; position: relative; }
+.podio button:hover { border-color: var(--acento); transform: translateY(-2px); }
+.podio .primero button { background: var(--acento-suave); border-color: var(--acento); }
+.podio .posicion { position: absolute; top: 6px; left: 8px; font-size: 1.1rem; font-weight: 700; color: var(--suave); }
+.podio img { border-radius: 50%; border: 2px solid var(--borde); }
+.podio .primero img { border-color: var(--estrella); }
+.podio .texto { display: flex; flex-direction: column; min-width: 0; max-width: 100%; }
+.podio strong { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.podio small { color: var(--suave); font-size: .76rem; line-height: 1.35; }
+.top-contrib .nota { margin: 10px 0 0; }
+
 /* Estado de la IA */
 .estado-ia { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio);
   padding: 12px 16px; margin-bottom: 16px; box-shadow: var(--sombra); }
@@ -218,6 +238,9 @@ code, kbd { font: .88em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
 }
 @media (max-width: 760px) {
   .acciones-rapidas { grid-template-columns: 1fr 1fr; }
+  .podio { grid-template-columns: 1fr; gap: 8px; }
+  .podio button { flex-direction: row; text-align: left; padding: 10px 12px; }
+  .podio .posicion { position: static; }
 }
 @media (max-width: 640px) {
   .nav a:not([href="#guia"]) { display: none; }

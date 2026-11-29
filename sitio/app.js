@@ -228,10 +228,51 @@
     return lista;
   }
 
+  function foto(autor, tam) {
+    const img = document.createElement("img");
+    img.src = `https://github.com/${encodeURIComponent(autor)}.png?size=${tam * 2}`;
+    img.alt = ""; img.loading = "lazy"; img.width = tam; img.height = tam;
+    img.onerror = () => img.remove();
+    return img;
+  }
+  const cifrasDe = (c) => (c.votos ? `${c.promedio.toFixed(1)} ★ · ${c.votos} voto${c.votos === 1 ? "" : "s"}` : "Sin votos aún")
+    + ` · ${c.apuntes} apunte${c.apuntes === 1 ? "" : "s"}`;
+
+  // Top 3 arriba en la página: al tocar a alguien se filtra la lista por sus apuntes.
+  function pintarPodio(lista) {
+    const ol = $("#podio");
+    ol.replaceChildren();
+    if (!lista.length) return;
+    const medallas = ["🥇", "🥈", "🥉"];
+    lista.slice(0, 3).forEach((c, i) => {
+      const li = document.createElement("li");
+      if (i === 0) li.className = "primero";
+      const b = document.createElement("button");
+      b.type = "button";
+      b.title = `Ver los apuntes de @${c.autor}`;
+      const pos = document.createElement("span");
+      pos.className = "posicion";
+      pos.textContent = medallas[i];
+      const nombre = document.createElement("strong");
+      nombre.textContent = `@${c.autor}`;
+      const cifras = document.createElement("small");
+      cifras.textContent = cifrasDe(c);
+      const texto = document.createElement("span");
+      texto.className = "texto";
+      texto.append(nombre, cifras);
+      b.append(pos, foto(c.autor, 40), texto);
+      b.addEventListener("click", () => buscar(c.autor));
+      li.append(b);
+      ol.append(li);
+    });
+    $("#top-contribuyentes").hidden = false;
+  }
+
   function pintarContribuyentes() {
     const ol = $("#lista-contribuyentes");
     ol.replaceChildren();
     const lista = contribuyentes();
+    pintarPodio(lista);
     if (!lista.length) {
       ol.outerHTML = '<p class="vacio">Todavía no hay contribuyentes. ¡Sea el primero!</p>';
       return;
