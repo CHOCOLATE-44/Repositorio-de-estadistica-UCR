@@ -12,7 +12,7 @@ body:
         **Cómo llenar este formulario:**
         1. **Apunte:** ya viene puesto si llegó desde el botón «Puntuar» de la página. **No lo cambie.**
         2. **Puntuación:** de 1 (malo) a 5 (excelente).
-        3. **Justificación:** razones concretas, mínimo 4 palabras.
+        3. **Justificación:** su opinión del apunte; puede ser corta (p. ej. «muy completo y claro», «le faltan temas»).
            👍 «Muy ordenado, trae los ejercicios resueltos del parcial 1 y se lee bien.» · 👎 «Bueno.»
         4. Marque la casilla y pulse el botón verde **«Create»**.
 
@@ -46,7 +46,7 @@ body:
       label: Justificación
       description: >-
         Obligatoria. Explique su puntuación con razones concretas (claridad, orden, temas que cubre,
-        errores, ejemplos, legibilidad…). Mínimo 4 palabras.
+        errores, ejemplos, legibilidad…). Puede ser corta: «muy completo y claro» basta.
         Los votos «por gusto» se rechazan.
     validations:
       required: true

@@ -68,7 +68,7 @@ adjunte el `.zip`.
 1. En la [página](https://chocolate-44.github.io/Repositorio-de-estadistica-UCR/), busque el apunte y pulse **«⭐ Puntuar»**. El formulario se abre con el apunte ya elegido;
    no cambie ese campo.
 2. Elija de **1 a 5 estrellas**.
-3. Explique **por qué** con razones concretas (mínimo 4 palabras).
+3. Explique **por qué** en pocas palabras (p. ej. «muy completo y claro» o «le faltan temas»).
    👍 *«Muy ordenado, trae los ejercicios resueltos del parcial 1.»* · 👎 *«Bueno.»*
 4. Marque la casilla y pulse **«Create»**.
 

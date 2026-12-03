@@ -48,9 +48,15 @@ def extraer_voto(issue: dict) -> dict:
     }
 
 
-def problemas_basicos(voto: dict, rutas_existentes: dict[str, dict], config: dict) -> list[str]:
-    """Reglas deterministas (se aplican al validar y al reconstruir el ranking)."""
-    cfg = config["votos"]
+def problemas_basicos(voto: dict, rutas_existentes: dict[str, dict], config: dict, sin_ia: bool = False) -> list[str]:
+    """Reglas deterministas (se aplican al validar y al reconstruir el ranking).
+
+    Con IA el mínimo es bajo (2 palabras) porque Gemini juzga si la razón explica el voto; `sin_ia=True`
+    exige el mínimo largo, para cuando no hay quien revise el contenido."""
+    cfg = dict(config["votos"])
+    if sin_ia:
+        for k in ("min_caracteres_justificacion", "min_palabras_justificacion"):
+            cfg[k] = max(cfg[k], cfg.get(f"{k}_sin_ia", cfg[k]))
     errores = []
     if voto["ruta"] not in rutas_existentes:
         errores.append(f"El apunte `{voto['ruta'] or '(vacío)'}` no existe. Use el botón «Puntuar» de la página del ranking.")
@@ -60,8 +66,8 @@ def problemas_basicos(voto: dict, rutas_existentes: dict[str, dict], config: dic
     palabras = re.findall(r"\w+", j)
     if len(j) < cfg["min_caracteres_justificacion"] or len(palabras) < cfg["min_palabras_justificacion"]:
         errores.append(f"La justificación es muy corta: escriba al menos {cfg['min_palabras_justificacion']} palabras "
-                       f"({cfg['min_caracteres_justificacion']} caracteres) explicando por qué da esa puntuación.")
-    elif len({normalizar_texto(p) for p in palabras}) < max(4, len(palabras) // 4) or re.search(r"(.)\1{6,}", j):
+                       f"({cfg['min_caracteres_justificacion']} caracteres) sobre el apunte, p. ej. «muy completo y claro».")
+    elif len({normalizar_texto(p) for p in palabras}) < max(min(4, len(palabras)), len(palabras) // 4) or re.search(r"(.)\1{6,}", j):
         errores.append("La justificación parece texto de relleno. Explique qué tiene de bueno o malo el apunte.")
     if not cfg.get("permitir_autovoto", False):
         apunte = rutas_existentes.get(voto["ruta"])
@@ -77,10 +83,11 @@ def revisar_justificacion_gemini(voto: dict, config: dict) -> str | None:
     prompt = f"""Moderas votos de apuntes universitarios de Estadística (UCR). Un estudiante dio
 {voto['puntuacion']}/5 estrellas al apunte "{voto['ruta']}" con esta justificación:
 \"\"\"{voto['justificacion'][:2000]}\"\"\"
-Acepta si da al menos una razón relacionada con el apunte (claridad, orden, completitud, errores,
-ejemplos, letra legible, utilidad para estudiar, cobertura de temas, etc.), aunque sea breve o informal.
-Rechaza solo si es claramente por gusto personal sin razones ("no me cae bien el autor", "porque sí"),
-ofensiva, spam o sin relación con el apunte.
+Acepta si es una opinión sobre el apunte, aunque sea muy corta o informal: elogios o críticas al apunte
+("muy bueno", "excelente apunte", "muy completo", "me sirvió para el examen", "le faltan temas",
+"letra ilegible") o razones (claridad, orden, completitud, errores, ejemplos, utilidad para estudiar…).
+Rechaza si: no habla del apunte ("me obligaron", "porque sí", "hola", "voto", "x"), es relleno o letras al
+azar, es ofensiva o spam, o contradice claramente la puntuación (p. ej. "excelente, muy claro" con 1/5).
 Responde SOLO JSON: {{"aceptable": bool, "motivo": "explicación breve en español, tratando de usted al votante"}}"""
     try:
         # Juzgar una justificación corta no necesita el modelo grande: se usa uno liviano (más cuota gratis).
@@ -132,7 +139,9 @@ def procesar_evento(ruta_evento: str) -> int:
     if ETIQUETA_VOTO not in etiquetas:  # el formulario no la puso (p. ej. la etiqueta no existía)
         gh.poner_etiquetas(issue["number"], poner=[ETIQUETA_VOTO])
     voto = extraer_voto(issue)
-    errores = problemas_basicos(voto, _rutas_existentes(), config)
+    # Sin Gemini (sin clave o sin cuota) nadie revisa el contenido: se pide la justificación larga.
+    errores = problemas_basicos(voto, _rutas_existentes(), config, sin_ia=not (
+        config["votos"].get("revisar_justificacion_con_gemini") and gemini.disponible()))
 
     edad_min = config["votos"].get("edad_minima_cuenta_dias", 0)
     if not errores and edad_min:

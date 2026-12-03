@@ -56,8 +56,14 @@ class PruebasVotos(unittest.TestCase):
         self.assertEqual(problemas_basicos(v, self.rutas, self.config), [])
 
     def test_justificacion_corta(self):
-        v = extraer_voto(issue(cuerpo(just="Me gustó")))
-        self.assertTrue(problemas_basicos(v, self.rutas, self.config))
+        # Con IA basta una opinión corta (Gemini decide si habla del apunte); sin IA se exige la larga.
+        for corta in ("Muy bueno", "excelente apunte", "Me gustó"):
+            v = extraer_voto(issue(cuerpo(just=corta)))
+            self.assertEqual(problemas_basicos(v, self.rutas, self.config), [], corta)
+            self.assertTrue(problemas_basicos(v, self.rutas, self.config, sin_ia=True), corta)
+        for nada in ("bueno", "x", "ok ok", "jaja jaja"):
+            v = extraer_voto(issue(cuerpo(just=nada)))
+            self.assertTrue(problemas_basicos(v, self.rutas, self.config), nada)
 
     def test_justificacion_relleno(self):
         v = extraer_voto(issue(cuerpo(just="bueno bueno bueno bueno bueno bueno bueno bueno bueno bueno bueno")))

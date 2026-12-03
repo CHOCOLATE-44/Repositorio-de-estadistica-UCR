@@ -1,7 +1,10 @@
 {
   "votos": {
-    "min_caracteres_justificacion": 20,
-    "min_palabras_justificacion": 4,
+    "_comentario_justificacion": "Con IA basta una razón corta («muy completo y claro») y Gemini decide si explica el voto; sin IA se exige el mínimo «sin_ia».",
+    "min_caracteres_justificacion": 8,
+    "min_palabras_justificacion": 2,
+    "min_caracteres_justificacion_sin_ia": 20,
+    "min_palabras_justificacion_sin_ia": 4,
     "edad_minima_cuenta_dias": 0,
     "permitir_autovoto": false,
     "revisar_justificacion_con_gemini": true
