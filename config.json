@@ -33,7 +33,7 @@
     "_comentario": "Consultas gratis por día de cada modelo. Revíselas en https://aistudio.google.com/rate-limit",
     "mostrar_desde": "2026-10-02T07:00:00+00:00",
     "_comentario_chat": "url_chat: dirección del intermediario de Cloudflare (ia-chat/). Vacío = se pregunta por GitHub.",
-    "url_chat": "",
+    "url_chat": "https://apuntes-ia.apuntes-ucr.workers.dev/",
     "chat_max_por_dia": 300,
     "limites_diarios": {
       "gemini-3.5-flash-lite": 500,

@@ -14,10 +14,8 @@ binding = "USO"
 id = "__KV_ID__"
 
 # Máximo 5 preguntas por minuto por persona (IP).
-[[ratelimits]]
+[[unsafe.bindings]]
 name = "LIMITE"
+type = "ratelimit"
 namespace_id = "1001"
-
-  [ratelimits.simple]
-  limit = 5
-  period = 60
+simple = { limit = 5, period = 60 }
