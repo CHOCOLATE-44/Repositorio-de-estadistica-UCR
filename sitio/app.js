@@ -246,11 +246,13 @@
     }
   }
 
-  // Ranking de quienes suben apuntes: primero el promedio de estrellas de sus apuntes, luego cuántos
-  // apuntes ha subido. Quien aún no tiene votos cuenta como la media previa (3.5★): queda por encima
-  // de los mal puntuados y por debajo de los bien puntuados.
+  // Ranking de quienes suben apuntes: calidad antes que cantidad. Se ordena por el promedio ponderado
+  // (bayesiano) de las estrellas de sus apuntes, igual que los apuntes: se parte de `votos_previos` votos
+  // imaginarios de `media_previa` ★ (3 de 3.5), así que 1 voto de 5 ★ pesa menos que 3 votos de 5 ★.
+  // Quien no tiene votos queda en 3.5. Si empatan, gana quien subió más apuntes.
   function contribuyentes() {
     const neutral = datos.config?.media_previa ?? 3.5;
+    const previos = datos.config?.votos_previos ?? 3;
     const porAutor = new Map();
     for (const a of datos.apuntes) {
       if (!a.autor || a.autor === "desconocido") continue;
@@ -260,8 +262,9 @@
       c.suma += a.votos ? a.promedio * a.votos : 0;
       porAutor.set(a.autor, c);
     }
-    const lista = [...porAutor.values()].map((c) => ({ ...c, promedio: c.votos ? c.suma / c.votos : null }));
-    const redondeado = (c) => Math.round((c.promedio ?? neutral) * 10) / 10;  // como se muestra
+    const lista = [...porAutor.values()].map((c) => ({ ...c, promedio: c.votos ? c.suma / c.votos : null,
+      puntaje: (previos * neutral + c.suma) / (previos + c.votos) }));
+    const redondeado = (c) => Math.round(c.puntaje * 100) / 100;
     lista.sort((x, y) => redondeado(y) - redondeado(x) || y.apuntes - x.apuntes || y.votos - x.votos
       || x.autor.localeCompare(y.autor));
     return lista;
