@@ -19,16 +19,69 @@
     return [`${pre}-${num}`, `${pre}${num}`, `${pre} ${num}`, num];
   }
 
+  function candidatos(c) {
+    const cands = [norm(c.nombre), ...(c.alias || []).map(norm)];
+    for (const s of [c.sigla, ...(c.siglas_equivalentes || [])]) cands.push(...formasSigla(s));
+    return cands.filter(Boolean);
+  }
+
+  // Distancia de edición (Levenshtein), para perdonar errores de dedo.
+  function distancia(a, b) {
+    let previa = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const fila = [i];
+      for (let j = 1; j <= b.length; j++) {
+        fila[j] = Math.min(previa[j] + 1, fila[j - 1] + 1, previa[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      previa = fila;
+    }
+    return previa[b.length];
+  }
+
+  const NUMERAL = /^(\d+|[ivx]+)$/;
+  // ¿La palabra escrita (qt) calza con la palabra del curso (ct)? 3 = igual, 2 = abreviatura, 1 = error de dedo.
+  function calza(qt, ct) {
+    if (qt === ct) return 3;
+    if (NUMERAL.test(qt) || NUMERAL.test(ct) || VACIAS.has(qt)) return 0;  // «1», «ii», «de»: solo exactos
+    if (qt.length >= 4 && ct.startsWith(qt)) return 2;                     // «expe» → experimentos
+    if (qt.length >= 6 && distancia(qt, ct) <= (qt.length >= 9 ? 2 : 1)) return 1;  // «regrecion» («bases» no es «bayes»)
+    if (qt.length >= 6 && qt.length < ct.length && distancia(qt, ct.slice(0, qt.length)) <= 1) return 1;  // «regrec»
+    return 0;
+  }
+
+  // Búsqueda tolerante: abreviaturas («regre», «proba 2», «progra 1») y errores de dedo («experimetos»).
+  // Solo se usa si no hubo coincidencia exacta; si dos cursos calzan igual de bien, no adivina.
+  function buscarCursoAproximado(q, cursos) {
+    const qs = q.split(" ").filter(Boolean);
+    const porCurso = [];
+    for (const c of cursos) {
+      let mejor = null;
+      for (const t of candidatos(c)) {
+        const ts = t.split(" ");
+        for (let i = 0; i + ts.length <= qs.length; i++) {
+          let puntos = 0;
+          for (let k = 0; k < ts.length && puntos >= 0; k++) {
+            const p = calza(qs[i + k], ts[k]);
+            puntos = p ? puntos + p : -1;
+          }
+          if (puntos > 0 && (!mejor || puntos > mejor.puntos)) mejor = { curso: c, texto: qs.slice(i, i + ts.length).join(" "), puntos };
+        }
+      }
+      if (mejor) porCurso.push(mejor);
+    }
+    porCurso.sort((a, b) => b.puntos - a.puntos);
+    if (!porCurso.length || (porCurso[1] && porCurso[1].puntos === porCurso[0].puntos)) return null;
+    return porCurso[0];
+  }
+
   function buscarCurso(q, cursos) {
     let mejor = null;
     for (const c of cursos) {
-      const cands = [norm(c.nombre), ...(c.alias || []).map(norm)];
-      for (const s of [c.sigla, ...(c.siglas_equivalentes || [])]) cands.push(...formasSigla(s));
-      for (const t of cands) {
-        if (t && palabra(t).test(q) && (!mejor || t.length > mejor.texto.length)) mejor = { curso: c, texto: t };
+      for (const t of candidatos(c)) {
+        if (palabra(t).test(q) && (!mejor || t.length > mejor.texto.length)) mejor = { curso: c, texto: t };
       }
     }
-    return mejor;
+    return mejor || buscarCursoAproximado(q, cursos);
   }
 
   function numero(s) { return parseFloat(s.replace(",", ".")); }
@@ -122,7 +175,7 @@
     // Orden y límite
     m = q.match(/(?:los |las )?(?:top|primeros|mejores) (\d+)|(\d+) mejores/);
     if (m) { r.limite = parseInt(m[1] || m[2], 10); r.orden = "ranking"; quitar(m[0]); }
-    else if (/(^|\s)(el|la|cual es el|cual es la|cual) mejor(\s|$)/.test(q) || /^mejor(\s|$)/.test(q)) { r.limite = 1; r.orden = "ranking"; }
+    else if (/(^|\s)(el|la|lo|cual es el|cual es la|cual) mejor(\s|$)/.test(q) || /^mejor(\s|$)/.test(q)) { r.limite = 1; r.orden = "ranking"; }
     if (/mas votad|popular/.test(q)) r.orden = "votos";
     else if (/reciente|nuevo|ultimos apuntes|lo ultimo/.test(q)) r.orden = "fecha";
     else if (!r.orden && /mejor|recomend|top/.test(q)) r.orden = "ranking";

@@ -28,6 +28,21 @@ const casos = [
   ["quices de probabilidad", { curso: "XS-0122", tipo: "Quiz", resto: "" }],
   ["laboratorios de demografía", { tipo: "Laboratorio", resto: "" }],
   ["el mejor resumen de inferencia bayesiana", { curso: "XS-0128", tipo: "Resumen", limite: 1 }],
+  // abreviaturas y errores de dedo
+  ["el mejor de expe", { curso: "XS-3150", limite: 1, resto: "" }],
+  ["mejor de regre", { curso: "XS-2130", limite: 1, resto: "" }],
+  ["exámenes de proba", { curso: "XS-0122", tipo: "Examen", resto: "" }],
+  ["proba 2", { curso: "XS-0123", resto: "" }],
+  ["quices de proba ii", { curso: "XS-0123", tipo: "Quiz" }],
+  ["el mejor de regrecion", { curso: "XS-2130", limite: 1 }],
+  ["experimetos", { curso: "XS-3150" }],
+  ["lo mejor de muestro", { curso: "XS-3110", limite: 1 }],
+  ["parciales de infe", { curso: "XS-1130", tipo: "Examen" }],
+  ["algo de multi", { curso: "XS-0126" }],
+  ["demo", { curso: null }],                       // demografía o demostraciones: no adivina
+  ["media y varianza", { curso: null }],           // términos de estadística no son cursos
+  ["prueba de hipótesis", { curso: null }],
+  ["bases", { curso: null }],
 ];
 let fallos = 0;
 for (const [texto, esperado] of casos) {
