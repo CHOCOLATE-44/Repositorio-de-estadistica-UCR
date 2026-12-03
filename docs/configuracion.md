@@ -33,7 +33,7 @@ productos; aquí solo se envían apuntes que de todos modos serán públicos.
 Modelos en `config.json` (según los límites del plan gratuito de la cuenta):
 - `gemini_modelo` = **gemini-3.5-flash-lite** (15/min, 500/día): valida apuntes contra la carta.
 - `gemini_modelo_votos` = **gemini-3.1-flash-lite** (15/min, 500/día, cuota aparte): revisa justificaciones.
-- `gemini_modelo_preguntas` = **gemini-3.8-flash** (5/min, 20/día): «Pregúntele a la IA».
+- `gemini_modelo_preguntas` = **gemini-3.1-flash-lite** (misma cuota que votos): preguntas por issue y chat de la página (tope del chat en `ia.chat_max_por_dia`).
 
 Si un modelo se queda sin cuota del día, el robot prueba otro una vez y luego sigue con las reglas simples; si choca con el límite por minuto, espera 30 s. Si Google retira un modelo, se elige solo el más nuevo del mismo tipo. Uso actual: https://ai.dev/rate-limit
 
