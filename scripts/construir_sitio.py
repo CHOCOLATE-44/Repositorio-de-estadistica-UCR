@@ -106,9 +106,27 @@ def calcular_datos() -> dict:
         "config": {"min_caracteres_justificacion": config["votos"]["min_caracteres_justificacion"],
                    "votos_previos": config["ranking"]["votos_previos"], "media_previa": config["ranking"]["media_previa"]},
         "ia": {"limites_diarios": config.get("ia", {}).get("limites_diarios", {}), "usos": estado_ia.usos(config),
-               "mostrar_desde": config.get("ia", {}).get("mostrar_desde")},
+               "mostrar_desde": config.get("ia", {}).get("mostrar_desde"),
+               "url_chat": config.get("ia", {}).get("url_chat") or "",
+               "chat_max_por_dia": config.get("ia", {}).get("chat_max_por_dia", 300),
+               "modelo_chat": config["validacion"].get("gemini_modelo_preguntas") or config["validacion"]["gemini_modelo"]},
         "cursos": [{k: c.get(k) for k in ("sigla", "nombre", "carpeta", "ciclo", "siglas_equivalentes", "alias")} for c in cursos],
         "apuntes": sorted(apuntes, key=lambda a: (-a["puntaje_ranking"], a["titulo"])),
+    }
+
+
+MARCA_PREGUNTA = "{{PREGUNTA}}"
+
+
+def contexto_ia(datos: dict, url_sitio: str, config: dict) -> dict:
+    """Lo que necesita el chat de la página (ia-chat/worker.js): el mismo prompt que usa el robot de
+    preguntas, con la marca {{PREGUNTA}} donde va la pregunta. Solo trae datos públicos del ranking."""
+    from responder_pregunta import prompt  # aquí adentro: responder_pregunta importa este módulo
+    val, ia = config["validacion"], config.get("ia", {})
+    return {
+        "modelo": val.get("gemini_modelo_preguntas") or val["gemini_modelo"],
+        "max_por_dia": ia.get("chat_max_por_dia", 300),
+        "prompt": prompt(MARCA_PREGUNTA, datos, url_sitio),
     }
 
 
@@ -154,6 +172,8 @@ def main():
         pagina.write_text(datos_para_compartir(html, url_sitio, len(datos["apuntes"]), n_cursos), encoding="utf-8")
     (salida / "data").mkdir(exist_ok=True)
     (salida / "data" / "puntuaciones.json").write_text(json.dumps(datos, ensure_ascii=False, indent=1), encoding="utf-8")
+    (salida / "data" / "ia.json").write_text(json.dumps(contexto_ia(datos, url_sitio, cargar_config()), ensure_ascii=False),
+                                             encoding="utf-8")
     print(f"Sitio generado: {len(datos['apuntes'])} apuntes, {sum(a['votos'] for a in datos['apuntes'])} votos válidos.")
 
 

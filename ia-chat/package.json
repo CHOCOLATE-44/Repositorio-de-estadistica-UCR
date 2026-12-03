@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Intermediario del chat de la IA (Cloudflare Workers). Ver worker.js."
+}

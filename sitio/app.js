@@ -166,13 +166,13 @@
     const caja = $("#interpretacion");
     const texto = f.texto.value.trim();
     caja.hidden = !texto;
-    if (!texto) return;
+    if (!texto) { if (!hayChat()) $("#hero-ia").href = urlGitHub("/issues/new?template=preguntar.yml"); return; }
     const partes = [...e.consulta.explicacion];
     if (e.texto) partes.push(`texto «${e.texto}»`);
     $("#entendi").textContent = (partes.length ? `Entendí: ${partes.join(" · ")}` : "")
       + (e.avisos && e.avisos.length ? ` (${e.avisos.join("; ")})` : "");
     const p = new URLSearchParams({ template: "preguntar.yml", title: `Pregunta: ${texto.slice(0, 80)}`, pregunta: texto });
-    $("#preguntar-ia").href = urlGitHub(`/issues/new?${p}`);
+    if (!hayChat()) $("#preguntar-ia").href = $("#hero-ia").href = urlGitHub(`/issues/new?${p}`);
   }
 
   function hayFiltros() {
@@ -358,11 +358,15 @@
       const limites = datos.ia?.limites_diarios || {};
       const reinicio = new Date(estado.reinicio);
       const nuevoDia = Date.now() >= reinicio;  // ya se reinició y el robot aún no lo anotó
+      // Las preguntas del chat de la página las cuenta el intermediario de Cloudflare, no el robot.
+      const chat = hayChat() ? await usoChat() : null;
+      const diaActual = nuevoDia ? null : estado.dia;
+      const delChat = chat && (chat.dia === diaActual || (nuevoDia && chat.dia > estado.dia)) ? chat.preguntas : 0;
       const ul = $("#estado-usos");
       let peor = "verde", libres = Infinity;
       const orden = { verde: 0, amarillo: 1, rojo: 2 };
       for (const [modelo, uso] of datos.ia?.usos || []) {
-        const n = nuevoDia ? 0 : estado.consultas[modelo] || 0;
+        const n = (nuevoDia ? 0 : estado.consultas[modelo] || 0) + (modelo === datos.ia?.modelo_chat ? delChat : 0);
         const lim = limites[modelo];
         const agotado = !nuevoDia && estado.agotados.includes(modelo);
         const li = document.createElement("li");
@@ -543,6 +547,111 @@
     iniciarGrupo([...tabs.querySelectorAll("[role=tab]")]);
   }
 
+  // Chat de la IA en la página: habla con el intermediario de Cloudflare (ia-chat/worker.js), que guarda
+  // la clave de Gemini. Si no está configurado (config.json → ia.url_chat), se pregunta por GitHub.
+  const urlChat = () => (datos.ia?.url_chat || "").replace(/\/?$/, "/");
+  const hayChat = () => Boolean(datos.ia?.url_chat);
+
+  // Markdown mínimo y seguro para las respuestas: párrafos, listas, **negrita** y [enlaces](https://…).
+  function markdown(texto) {
+    const esc = (x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const enLinea = (x) => esc(x)
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+    const html = [];
+    let lista = null;
+    const cerrar = () => { if (lista) { html.push(`</${lista}>`); lista = null; } };
+    for (const linea of String(texto).split(/\n/)) {
+      const m = linea.match(/^\s*(?:([-*•])|(\d+)[.)])\s+(.*)$/);
+      if (m) {
+        const tipo = m[1] ? "ul" : "ol";
+        if (lista !== tipo) { cerrar(); html.push(`<${tipo}>`); lista = tipo; }
+        html.push(`<li>${enLinea(m[3])}</li>`);
+      } else if (linea.trim()) {
+        cerrar();
+        html.push(`<p>${enLinea(linea.trim())}</p>`);
+      } else cerrar();
+    }
+    cerrar();
+    return html.join("");
+  }
+
+  async function usoChat() {
+    try { return await (await fetch(`${urlChat()}uso`, { cache: "no-store" })).json(); } catch (e) { return null; }
+  }
+  async function pintarRestantes() {
+    const uso = await usoChat();
+    const max = datos.ia?.chat_max_por_dia;
+    $("#chat-restantes").textContent = uso && max ? ` · quedan ${Math.max(0, max - uso.preguntas)} preguntas hoy` : "";
+  }
+
+  function burbuja(clase, contenido, comoHtml) {
+    const b = document.createElement("div");
+    b.className = `burbuja ${clase}`;
+    if (comoHtml) b.innerHTML = contenido; else b.textContent = contenido;
+    const caja = $("#chat-mensajes");
+    caja.append(b);
+    caja.scrollTop = caja.scrollHeight;
+    return b;
+  }
+
+  async function preguntarIA(texto) {
+    texto = (texto || "").trim();
+    const boton = $("#chat-enviar"), area = $("#chat-texto");
+    if (texto.length < 3 || boton.disabled) return;
+    area.value = ""; area.style.height = "";
+    burbuja("yo", texto);
+    const espera = burbuja("ia pensando", "Buscando en los apuntes");
+    boton.disabled = true;
+    try {
+      const r = await fetch(`${urlChat()}preguntar`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pregunta: texto }),
+      });
+      const d = await r.json().catch(() => ({}));
+      espera.remove();
+      if (r.ok && d.respuesta) burbuja("ia", markdown(d.respuesta), true);
+      else burbuja("ia error", d.error || "La IA no respondió. Intente de nuevo en un momento.");
+    } catch (e) {
+      espera.remove();
+      burbuja("ia error", "No hay conexión con la IA. Revise su internet e intente de nuevo.");
+    } finally {
+      boton.disabled = false;
+      pintarRestantes();
+    }
+  }
+
+  function iniciarChat() {
+    if (!hayChat()) return;
+    $("#chat-ia").hidden = false;
+    // Los botones «Preguntar a la IA» llevan al chat en vez de a GitHub.
+    for (const sel of ["#btn-preguntar", "#hero-ia"]) {
+      const a = $(sel);
+      a.href = "#chat-ia"; a.removeAttribute("target"); delete a.dataset.accion;
+    }
+    $("#btn-preguntar-nota").textContent = "Responde aquí mismo, sin cuenta";
+    $("#hero-ia-como").textContent = ": responde aquí mismo en segundos, sin cuenta.";
+    const irAlChat = (ev) => { ev.preventDefault(); $("#chat-ia").scrollIntoView({ block: "center" }); $("#chat-texto").focus(); };
+    $("#btn-preguntar").addEventListener("click", irAlChat);
+    $("#hero-ia").addEventListener("click", irAlChat);
+    // «¿No era eso? Pregúntele a la IA»: manda lo que escribió en el buscador.
+    const otra = $("#preguntar-ia");
+    otra.href = "#chat-ia"; otra.removeAttribute("target"); delete otra.dataset.accion;
+    otra.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      $("#chat-ia").scrollIntoView({ block: "center" });
+      preguntarIA(f.texto.value);
+    });
+    const area = $("#chat-texto");
+    area.addEventListener("input", () => { area.style.height = ""; area.style.height = `${Math.min(area.scrollHeight, 140)}px`; });
+    area.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); preguntarIA(area.value); }
+    });
+    $("#chat-form").addEventListener("submit", (ev) => { ev.preventDefault(); preguntarIA(area.value); });
+    for (const b of document.querySelectorAll("[data-pregunta]")) b.addEventListener("click", () => preguntarIA(b.dataset.pregunta));
+    pintarRestantes();
+  }
+
   // Antes de mandar a un formulario de GitHub se explica qué hacer ahí y qué pasa después.
   const TITULOS = { subir: "📤 Subir un apunte", puntuar: "⭐ Puntuar un apunte", borrar: "🗑️ Borrar un apunte", preguntar: "🤖 Preguntar a la IA" };
   const leerPref = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -615,7 +724,7 @@
     const urlSubir = urlGitHub("/issues/new?template=subir-apunte.yml");
     $("#btn-subir").href = urlSubir;
     for (const a of document.querySelectorAll('[data-enlace="subir"]')) a.href = urlSubir;
-    $("#btn-preguntar").href = urlGitHub("/issues/new?template=preguntar.yml");
+    $("#btn-preguntar").href = $("#hero-ia").href = urlGitHub("/issues/new?template=preguntar.yml");
     $("#nav-github").href = urlGitHub("");
     $("#enlace-contribuir").href = urlGitHub(`/blob/${datos.rama}/CONTRIBUIR.md#actualizar-o-borrar-un-apunte`);
     $("#enlace-issues").href = urlGitHub("/issues");
@@ -638,6 +747,7 @@
     pintarCifras();
     pintarContribuyentes();
     pintarProgramacion();
+    iniciarChat();
     irAGuiaDelEnlace();
     // El recuadro de la IA aparece después y empuja todo: se vuelve a ubicar la guía.
     pintarEstadoIA().then(() => { if (location.hash && !$("#estado-ia").hidden) irAGuiaDelEnlace(); });

@@ -54,6 +54,9 @@
         <button type="button" class="chip" data-ejemplo="DOE con más de 4 estrellas">DOE con más de 4 ★</button>
         <button type="button" class="chip" data-ejemplo="exámenes de probabilidad">exámenes de probabilidad</button>
       </div>
+      <p class="sin-ia">⚡ Este buscador es instantáneo y <strong>no usa IA</strong> (no gasta consultas).
+        ¿Una pregunta más abierta? <a id="hero-ia" data-accion="preguntar" target="_blank" rel="noopener">🤖 Pregúntele a la IA</a><span
+          id="hero-ia-como">: se abre un formulario en GitHub y la respuesta llega ahí mismo en menos de un minuto.</span></p>
 
       <dl class="cifras-hero" id="cifras" hidden>
         <div data-simbolo="n"><dt>Apuntes</dt><dd id="c-apuntes">–</dd></div>
@@ -76,12 +79,33 @@
       </a>
       <a class="accion" id="btn-preguntar" data-accion="preguntar" target="_blank" rel="noopener">
         <span class="icono" aria-hidden="true">🤖</span>
-        <span><strong>Preguntar a la IA</strong><small>«¿Qué me sirve para repasar ANOVA?»</small></span>
+        <span><strong>Preguntar a la IA</strong><small id="btn-preguntar-nota">Responde en GitHub en menos de 1 minuto</small></span>
       </a>
       <a class="accion" href="#guia" data-tab="subir">
         <span class="icono" aria-hidden="true">📘</span>
         <span><strong>Guía paso a paso</strong><small>Subir, puntuar, borrar y preguntar</small></span>
       </a>
+    </section>
+
+    <section id="chat-ia" class="chat-ia" aria-labelledby="chat-titulo" hidden>
+      <div class="chat-cabeza">
+        <h2 id="chat-titulo">🤖 Pregúntele a la IA</h2>
+        <span class="chat-nota">Responde aquí mismo, sin cuenta<span id="chat-restantes"></span></span>
+      </div>
+      <div id="chat-mensajes" class="chat-mensajes" aria-live="polite"></div>
+      <form id="chat-form" class="chat-form">
+        <label for="chat-texto" class="oculto">Su pregunta para la IA</label>
+        <textarea id="chat-texto" rows="1" maxlength="500" enterkeyhint="send"
+          placeholder="Ej.: ¿qué me sirve para repasar ANOVA antes del parcial?"></textarea>
+        <button type="submit" class="boton primario" id="chat-enviar">Preguntar</button>
+      </form>
+      <div class="chat-ejemplos" aria-label="Preguntas de ejemplo">
+        <button type="button" class="chip-chat" data-pregunta="¿Qué me sirve para repasar ANOVA antes del parcial?">Repasar ANOVA</button>
+        <button type="button" class="chip-chat" data-pregunta="¿Cuál es el mejor resumen para el examen 1 de regresión?">Mejor resumen de regresión</button>
+        <button type="button" class="chip-chat" data-pregunta="¿Qué apuntes hay de cadenas de Markov?">Cadenas de Markov</button>
+      </div>
+      <p class="nota">La IA (Gemini) solo conoce los apuntes y votos de este repositorio; no resuelve ejercicios y puede
+        equivocarse. Lo que escriba se manda a Google para responder: no ponga datos personales.</p>
     </section>
 
     <section id="top-contribuyentes" class="top-contrib" aria-labelledby="top-titulo" hidden>
@@ -273,8 +297,13 @@
 
       <div class="panel" role="tabpanel" id="guia-preguntar" aria-labelledby="tab-preguntar" hidden>
         <h3>Preguntar a la IA</h3>
-        <p><strong>Primero pruebe el buscador</strong> de arriba: entiende frases como «el mejor de regresión»,
-          «top 3 de muestreo» o «series de tiempo de este año», responde al instante y no necesita cuenta.</p>
+        <p><strong>Son dos cosas distintas:</strong></p>
+        <ul>
+          <li><strong>⚡ El buscador</strong> (la barra de arriba) no usa IA: entiende frases como «el mejor de expe»,
+            «examen 3 de regresión» o «series de tiempo de este año», responde al instante y no necesita cuenta.</li>
+          <li><strong>🤖 La IA</strong> (Gemini) responde preguntas más abiertas. Como su clave no puede ir en la página,
+            se le pregunta con un formulario en GitHub y responde ahí, como un comentario.</li>
+        </ul>
         <p>Para preguntas más abiertas, por ejemplo <em>«¿qué me sirve para repasar ANOVA antes del parcial?»</em>:</p>
         <ol class="pasos">
           <li>Pulse <strong>«Preguntar a la IA»</strong>. Si ya escribió algo en el buscador, use el enlace
@@ -382,9 +411,11 @@
     <ol class="pasos compactos">
       <li>Si GitHub se lo pide, <strong>inicie sesión</strong>.</li>
       <li>Escriba o revise su pregunta y pulse <strong><em>«Create»</em></strong>.</li>
-      <li>La IA le responde ahí mismo en menos de un minuto.</li>
+      <li>La IA le responde <strong>ahí mismo, como un comentario</strong>, en menos de un minuto
+        (recargue la página de GitHub; también le llega un correo).</li>
     </ol>
-    <p class="nota">Para búsquedas simples, el buscador de esta página es instantáneo y no pide cuenta.</p>
+    <p class="nota">Cada pregunta gasta una consulta del límite diario. Para búsquedas simples use el buscador de esta
+      página: es instantáneo, no usa IA y no pide cuenta.</p>
   </template>
 
   <template id="tpl-apunte">

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from urllib.parse import urlencode
@@ -151,6 +152,11 @@ def main():
     if not pregunta:
         gh.comentar(issue["number"], "No encontré la pregunta. Edite el issue y escríbala en el campo «Pregunta».", MARCADOR)
         return
+    # Si el título quedó vacío («Pregunta: »), se le pone la pregunta para que se entienda en la lista de issues.
+    if not re.sub(r"(?i)^\s*pregunta\s*:?", "", issue.get("title") or "").strip():
+        resumen = " ".join(pregunta.split())
+        gh.patch(f"/repos/{gh.repo}/issues/{issue['number']}",
+                 {"title": f"Pregunta: {resumen[:80]}{'…' if len(resumen) > 80 else ''}"})
 
     pagina = f"https://{gh.repo.split('/')[0].lower()}.github.io/{gh.repo.split('/')[1]}/"
     if not gemini.disponible():

@@ -1,0 +1,66 @@
+name: Publicar chat de la IA
+
+# Publica ia-chat/worker.js en Cloudflare Workers (gratis) y le pasa la clave de Gemini.
+# Necesita los secretos CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID; sin ellos no hace nada.
+on:
+  push:
+    branches: [main]
+    paths: ["ia-chat/**", ".github/workflows/ia-chat.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ia-chat
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER: npx --yes wrangler@3
+    defaults:
+      run:
+        working-directory: ia-chat
+    steps:
+      - uses: actions/checkout@v4
+      - id: listo
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::Faltan los secretos de Cloudflare: el chat no se publica (la página sigue preguntando por GitHub)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.listo.outputs.ok == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Contador de preguntas (Workers KV)
+        if: steps.listo.outputs.ok == 'true'
+        run: |
+          buscar() { $WRANGLER kv namespace list | jq -r '.[] | select(.title=="apuntes-ia-USO") | .id'; }
+          id=$(buscar)
+          if [ -z "$id" ]; then
+            $WRANGLER kv namespace create USO
+            id=$(buscar)
+          fi
+          test -n "$id"
+          sed -i "s/__KV_ID__/$id/" wrangler.toml
+      - name: Publicar el worker
+        if: steps.listo.outputs.ok == 'true'
+        run: $WRANGLER deploy 2>&1 | tee publicar.log
+      - name: Pasarle la clave de Gemini
+        if: steps.listo.outputs.ok == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: printf '%s' "$GEMINI_API_KEY" | $WRANGLER secret put GEMINI_API_KEY
+      - name: Dirección del chat
+        if: steps.listo.outputs.ok == 'true'
+        run: |
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' publicar.log | head -1)
+          echo "::notice::Chat publicado en ${url:-(no se encontró la dirección en el registro)} — póngala en config.json → ia.url_chat"

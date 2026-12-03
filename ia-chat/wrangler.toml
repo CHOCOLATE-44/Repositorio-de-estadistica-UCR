@@ -1,0 +1,23 @@
+# Intermediario del chat de la IA (ver worker.js). Lo publica .github/workflows/ia-chat.yml.
+name = "apuntes-ia"
+main = "worker.js"
+compatibility_date = "2024-09-23"
+
+[vars]
+SITIO = "https://chocolate-44.github.io/Repositorio-de-estadistica-UCR/"
+# Páginas que pueden usar el chat (la segunda es para probar en la compu).
+ORIGENES = "https://chocolate-44.github.io,http://localhost:8765"
+
+# Contador de preguntas del día. El robot reemplaza __KV_ID__ por el id real al publicar.
+[[kv_namespaces]]
+binding = "USO"
+id = "__KV_ID__"
+
+# Máximo 5 preguntas por minuto por persona (IP).
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 5
+  period = 60

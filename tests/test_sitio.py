@@ -5,7 +5,8 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "scripts"))
 
-from construir_sitio import ARCHIVOS_VERSIONADOS, datos_para_compartir, descripciones, limpiar_descripcion, versionar  # noqa: E402
+from construir_sitio import (ARCHIVOS_VERSIONADOS, MARCA_PREGUNTA, contexto_ia, datos_para_compartir,  # noqa: E402
+                             descripciones, limpiar_descripcion, versionar)
 from indice import embellecer_titulo, tipo_de  # noqa: E402
 
 
@@ -54,6 +55,18 @@ class PruebasDescripciones(unittest.TestCase):
         self.assertEqual(descripciones(gh), {7: "Resumen del examen 3"})
         self.assertIn("labels=subir-apunte", gh.ruta)
         self.assertEqual(descripciones(None), {})
+
+
+class PruebasContextoChat(unittest.TestCase):
+    def test_prompt_con_la_marca_de_la_pregunta(self):
+        from comun import cargar_config
+        datos = {"repositorio": "a/b", "rama": "main", "cursos": [{"sigla": "XS-2130", "nombre": "Regresión", "alias": ["regre"]}],
+                 "apuntes": []}
+        ctx = contexto_ia(datos, "https://a.github.io/b/", cargar_config())
+        self.assertEqual(ctx["prompt"].count(MARCA_PREGUNTA), 1)
+        self.assertIn("XS-2130", ctx["prompt"])
+        self.assertTrue(ctx["modelo"])
+        self.assertGreater(ctx["max_por_dia"], 0)
 
 
 class PruebasTitulos(unittest.TestCase):
