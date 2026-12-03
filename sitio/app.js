@@ -366,19 +366,22 @@
   }
 
   // Pestañas de la guía; el enlace #guia-<nombre> abre la pestaña correspondiente.
+  // Pestañas: cada grupo (.pestanas) funciona aparte (guía, lenguajes…).
   function abrirPestana(nombre, desplazar) {
     const tab = document.getElementById(`tab-${nombre}`);
     if (!tab) return;
-    for (const t of document.querySelectorAll(".pestanas [role=tab]")) {
+    for (const t of tab.closest("[role=tablist]").querySelectorAll("[role=tab]")) {
       const activa = t === tab;
       t.setAttribute("aria-selected", activa);
       t.tabIndex = activa ? 0 : -1;
       document.getElementById(t.getAttribute("aria-controls")).hidden = !activa;
     }
-    if (desplazar) $("#guia").scrollIntoView();
+    if (desplazar) tab.closest("section").scrollIntoView();
   }
-  function iniciarPestanas() {
-    const tabs = [...document.querySelectorAll(".pestanas [role=tab]")];
+  function iniciarPestanas(raiz = document) {
+    for (const lista of raiz.querySelectorAll(".pestanas")) iniciarGrupo([...lista.querySelectorAll("[role=tab]")]);
+  }
+  function iniciarGrupo(tabs) {
     tabs.forEach((t, i) => {
       t.addEventListener("click", () => abrirPestana(t.id.slice(4)));
       t.addEventListener("keydown", (ev) => {
@@ -394,6 +397,114 @@
     const m = /^#guia-(\w+)/.exec(location.hash);
     if (m) abrirPestana(m[1], true);
     else if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }
+
+  // Sección «R, SQL y Python»: chuletas (chuletas.js) y el código que subieron los estudiantes.
+  function resaltar(codigo, comentario) {
+    const esc = (x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const re = new RegExp(`("[^"\\n]*"|'[^'\\n]*')|(${comentario}.*$)`, "gm");
+    let html = "", i = 0;
+    for (const m of codigo.matchAll(re)) {
+      html += esc(codigo.slice(i, m.index)) + `<span class="${m[1] ? "cad" : "com"}">${esc(m[0])}</span>`;
+      i = m.index + m[0].length;
+    }
+    return html + esc(codigo.slice(i));
+  }
+  function pintarProgramacion() {
+    const caja = $("#prog");
+    const C = window.CHULETAS;
+    if (!caja || !C) return;
+    const lenguajes = Object.entries(C);
+    const tabs = document.createElement("div");
+    tabs.className = "pestanas";
+    tabs.setAttribute("role", "tablist");
+    tabs.setAttribute("aria-label", "Lenguajes");
+    const paneles = [];
+    lenguajes.forEach(([clave, L], i) => {
+      const id = clave.toLowerCase();
+      const subidos = datos.apuntes.filter((a) => L.formatos.includes(a.formato))
+        .sort((a, b) => a.curso.localeCompare(b.curso) || a.titulo.localeCompare(b.titulo, "es"));
+      const b = document.createElement("button");
+      b.type = "button"; b.id = `tab-${id}`; b.setAttribute("role", "tab");
+      b.setAttribute("aria-controls", `prog-${id}`); b.setAttribute("aria-selected", i === 0);
+      b.textContent = `${L.icono} ${L.nombre}${subidos.length ? ` (${subidos.length})` : ""}`;
+      tabs.append(b);
+
+      const panel = document.createElement("div");
+      panel.className = "panel"; panel.id = `prog-${id}`; panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", b.id); panel.hidden = i !== 0;
+      const intro = document.createElement("p");
+      intro.className = "prog-intro nota"; intro.textContent = L.intro;
+      const fichas = document.createElement("div");
+      fichas.className = "fichas";
+      const comentario = clave === "SQL" ? "--" : "#";
+      for (const fi of L.fichas) {
+        const art = document.createElement("article");
+        art.className = "ficha";
+        const cab = document.createElement("header");
+        const h = document.createElement("h3");
+        h.textContent = fi.titulo;
+        const cur = document.createElement("span");
+        cur.className = "cursos"; cur.textContent = fi.cursos;
+        h.append(cur);
+        const copiar = document.createElement("button");
+        copiar.type = "button"; copiar.className = "copiar"; copiar.textContent = "Copiar";
+        copiar.setAttribute("aria-label", `Copiar el código de «${fi.titulo}» (${L.nombre})`);
+        copiar.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(fi.codigo);
+            copiar.textContent = "✓ Copiado"; copiar.classList.add("listo");
+          } catch (e) { copiar.textContent = "Seleccione y copie"; }
+          setTimeout(() => { copiar.textContent = "Copiar"; copiar.classList.remove("listo"); }, 1800);
+        });
+        cab.append(h, copiar);
+        const pre = document.createElement("pre");
+        const code = document.createElement("code");
+        code.innerHTML = resaltar(fi.codigo, comentario);
+        pre.append(code);
+        art.append(cab, pre);
+        fichas.append(art);
+      }
+
+      const sub = document.createElement("div");
+      sub.className = "subidos";
+      const h3 = document.createElement("h3");
+      h3.textContent = `Código de ${L.nombre} subido por estudiantes`;
+      const peq = document.createElement("small");
+      peq.textContent = subidos.length ? `${subidos.length} archivo${subidos.length === 1 ? "" : "s"}` : "todavía ninguno";
+      h3.append(peq);
+      sub.append(h3);
+      if (subidos.length) {
+        const ul = document.createElement("ul");
+        ul.className = "lista-codigo";
+        for (const a of subidos) {
+          const li = document.createElement("li");
+          const en = document.createElement("a");
+          en.href = urlAbrir(a); en.target = "_blank"; en.rel = "noopener";
+          en.title = `${a.titulo} · ${a.curso} · por ${a.autor}`;
+          const s1 = Object.assign(document.createElement("span"), { className: "s", textContent: a.curso });
+          const t = Object.assign(document.createElement("span"), { className: "t", textContent: a.titulo });
+          const x = Object.assign(document.createElement("span"), { className: "x", textContent: a.formato });
+          en.append(s1, t, x);
+          li.append(en);
+          ul.append(li);
+        }
+        sub.append(ul);
+      } else {
+        const p = document.createElement("p");
+        p.className = "nota";
+        p.append(`Nadie ha subido código de ${L.nombre} todavía. `);
+        const sube = Object.assign(document.createElement("a"), { href: urlGitHub("/issues/new?template=subir-apunte.yml"),
+          target: "_blank", rel: "noopener", textContent: "Suba el primero" });
+        sube.dataset.accion = "subir";
+        p.append(sube, " (si GitHub no le deja adjuntarlo, comprímalo en .zip).");
+        sub.append(p);
+      }
+      panel.append(intro, fichas, sub);
+      paneles.push(panel);
+    });
+    caja.replaceChildren(tabs, ...paneles);
+    iniciarGrupo([...tabs.querySelectorAll("[role=tab]")]);
   }
 
   // Antes de mandar a un formulario de GitHub se explica qué hacer ahí y qué pasa después.
@@ -490,6 +601,7 @@
     pintar();
     pintarCifras();
     pintarContribuyentes();
+    pintarProgramacion();
     irAGuiaDelEnlace();
     // El recuadro de la IA aparece después y empuja todo: se vuelve a ubicar la guía.
     pintarEstadoIA().then(() => { if (location.hash && !$("#estado-ia").hidden) irAGuiaDelEnlace(); });

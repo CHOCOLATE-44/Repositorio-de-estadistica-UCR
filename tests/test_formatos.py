@@ -40,10 +40,21 @@ class PruebasExtraccion(unittest.TestCase):
         return p
 
     def test_texto_plano(self):
-        for nombre in ("a.Rmd", "b.qmd", "c.txt", "d.R", "e.md"):
+        for nombre in ("a.Rmd", "b.qmd", "c.txt", "d.R", "e.md", "f.py", "g.sql"):
             r = extraer(self.escribir(nombre, "Regresión lineal múltiple"))
             self.assertEqual(r.metodo, "texto", nombre)
             self.assertIn("Regresión", r.texto)
+
+    def test_cuaderno_jupyter(self):
+        import json
+        nb = {"cells": [{"cell_type": "markdown", "source": ["# Regresión ", "lineal"]},
+                        {"cell_type": "code", "source": "import statsmodels.formula.api as smf", "outputs": [{"text": "SALIDA"}]}]}
+        r = extraer(self.escribir("h.ipynb", json.dumps(nb)))
+        self.assertEqual(r.metodo, "cuaderno")
+        self.assertIn("Regresión lineal", r.texto)
+        self.assertIn("statsmodels", r.texto)
+        self.assertNotIn("SALIDA", r.texto)
+        self.assertEqual(extraer(self.escribir("roto.ipynb", "no es json")).metodo, "ninguno")
 
     def test_html_sin_etiquetas(self):
         r = extraer(self.escribir("x.html", "<html><style>p{}</style><body><h1>Prueba de hip&oacute;tesis</h1>"

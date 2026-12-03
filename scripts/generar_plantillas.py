@@ -44,10 +44,10 @@ body:
 
         - Mejor escanee las fotos a PDF con el celular (gratis): Google Drive → *+ → Escanear*, Notas del iPhone → *Escanear documentos* o Adobe Scan.
           Si igual sube fotos, súbalas **todas en este mismo formulario y en orden**: el robot las une en un solo PDF.
-        - Si GitHub no le deja adjuntar un formato (`.Rmd`, `.html`, `.qmd`…), comprímalo en un `.zip` y adjunte el `.zip`.
+        - Si GitHub no le deja adjuntar un formato (`.Rmd`, `.qmd`, `.py`, `.sql`, `.ipynb`, `.html`…), comprímalo en un `.zip` y adjunte el `.zip`.
         </details>
 
-        Formatos: PDF (lo mejor), Word, PowerPoint, fotos (JPG/PNG), Markdown, R Markdown, Quarto, HTML, texto o código R.
+        Formatos: PDF (lo mejor), Word, PowerPoint, fotos (JPG/PNG), Markdown, R Markdown, Quarto, HTML, texto o código (R, Python, SQL, cuadernos de Jupyter).
   - type: dropdown
     id: curso
     attributes:

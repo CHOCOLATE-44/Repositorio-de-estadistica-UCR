@@ -59,7 +59,7 @@ el robot las une en un solo PDF.
 
 <details><summary>📦 GitHub no me deja adjuntar el archivo</summary>
 
-Algunos formatos (`.Rmd`, `.html`, `.qmd`…) no se pueden adjuntar directamente. Comprímalo en un `.zip` y
+Algunos formatos (`.Rmd`, `.qmd`, `.py`, `.sql`, `.ipynb`, `.html`…) no se pueden adjuntar directamente. Comprímalo en un `.zip` y
 adjunte el `.zip`.
 </details>
 

@@ -3,7 +3,7 @@
 ## Opción fácil (sin Git)
 1. En el ranking o en *Issues → New issue*, elija **📤 Subir un apunte**.
 2. Elija el curso, escriba un título y arrastre su archivo al cuadro «Archivo»: PDF, Word, PowerPoint, fotos (JPG/PNG), Markdown, R Markdown, HTML o texto.
-   Si GitHub no le deja adjuntar un formato (por ejemplo `.Rmd` o `.html`), comprímalo en un `.zip` y adjunte el `.zip`.
+   Si GitHub no le deja adjuntar un formato (por ejemplo `.Rmd`, `.py`, `.sql`, `.ipynb` o `.html`), comprímalo en un `.zip` y adjunte el `.zip`.
    📸 **¿Fotos de su cuaderno?** Mejor escanéelas a PDF con el celular (gratis): Google Drive → *+ → Escanear*, Notas del iPhone → *Escanear documentos* o Adobe Scan. Quedan más nítidas. Si sube fotos, súbalas todas en el mismo formulario y en orden: el robot las une en un solo PDF.
 3. Un robot crea el Pull Request por usted y revisa si el contenido corresponde al curso.
    Si coincide, el apunte **se publica solo** en unos minutos.
@@ -23,7 +23,7 @@ le preguntará qué pasó. Responda con un comentario (en el PR o en su issue) q
    - Nombre en minúsculas, sin tildes ni espacios: `resumen-parcial-1.pdf`, `notas-de-clase-i-2026.pdf`.
      El nombre se muestra como título en el ranking.
    - Formatos: PDF, Word (`.docx`), PowerPoint (`.pptx`), imágenes (`.jpg`, `.png`), Markdown (`.md`),
-     R Markdown (`.Rmd`, `.qmd`), HTML, texto (`.txt`) o código R (`.R`). Máximo 50 MB.
+     R Markdown (`.Rmd`, `.qmd`), HTML, texto (`.txt`) o código: R (`.R`), Python (`.py`, `.ipynb`) o SQL (`.sql`). Máximo 50 MB.
    - En la interfaz web: entre a la carpeta → *Add file → Upload files*.
 3. Abra un Pull Request. La validación automática comentará en unos minutos y, si coincide con el curso, lo publicará sola.
 

@@ -80,7 +80,7 @@ def calcular_datos() -> dict:
     }
 
 
-ARCHIVOS_VERSIONADOS = ("estilos.css", "consulta.js", "app.js")
+ARCHIVOS_VERSIONADOS = ("estilos.css", "curvas.js", "chuletas.js", "consulta.js", "app.js")
 
 
 def versionar(html: str, version: str) -> str:

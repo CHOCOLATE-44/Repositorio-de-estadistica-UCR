@@ -1,6 +1,6 @@
 """Extracción de texto de apuntes.
 
-Formatos: PDF; texto (.md, .Rmd, .qmd, .txt, .R); HTML; Word (.docx) y
+Formatos: PDF; texto (.md, .Rmd, .qmd, .txt, .R, .py, .sql); cuadernos de Jupyter (.ipynb); HTML; Word (.docx) y
 PowerPoint (.pptx), leídos como ZIP+XML sin dependencias; e imágenes (.jpg, .png)
 con OCR, que además se le muestran a Gemini.
 
@@ -17,6 +17,7 @@ para los pasos 2 y 3. Ambos se instalan gratis dentro de GitHub Actions.
 from __future__ import annotations
 
 import html
+import json
 import logging
 import re
 import shutil
@@ -76,7 +77,7 @@ def _ocr(imagenes: list[Path]) -> str:
     return "\n".join(textos)
 
 
-TEXTO = {".md", ".rmd", ".qmd", ".txt", ".r"}
+TEXTO = {".md", ".rmd", ".qmd", ".txt", ".r", ".py", ".sql"}
 IMAGEN = {".jpg", ".jpeg", ".png"}
 
 
@@ -84,6 +85,13 @@ def _html(texto: str) -> str:
     texto = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", texto)
     texto = re.sub(r"(?i)<(br|/p|/div|/li|/h\d|/tr)\b[^>]*>", "\n", texto)
     return html.unescape(re.sub(r"<[^>]+>", " ", texto))
+
+
+def _cuaderno(texto: str) -> str:
+    """Texto de un cuaderno de Jupyter (.ipynb): celdas de Markdown y de código, sin las salidas."""
+    celdas = json.loads(texto).get("cells", [])
+    return "\n\n".join("".join(c.get("source", "")) if isinstance(c.get("source"), list) else str(c.get("source", ""))
+                        for c in celdas if c.get("cell_type") in ("markdown", "code"))
 
 
 def _office(archivo: Path) -> tuple[str, int]:
@@ -109,6 +117,11 @@ def extraer(archivo: Path, min_caracteres: int = 300, max_paginas_ocr: int = 8,
     ext = archivo.suffix.lower()
     if ext in TEXTO:
         return ResultadoExtraccion(archivo.read_text(encoding="utf-8", errors="replace"), "texto")
+    if ext == ".ipynb":
+        try:
+            return ResultadoExtraccion(_cuaderno(archivo.read_text(encoding="utf-8", errors="replace")), "cuaderno")
+        except (ValueError, AttributeError) as e:
+            return ResultadoExtraccion("", "ninguno", avisos=[f"No se pudo leer el cuaderno: {e}"])
     if ext in (".html", ".htm"):
         return ResultadoExtraccion(_html(archivo.read_text(encoding="utf-8", errors="replace")), "html")
     if ext in (".docx", ".pptx"):
