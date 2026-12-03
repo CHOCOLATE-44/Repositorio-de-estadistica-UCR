@@ -12,6 +12,7 @@
 
 const GEMINI = "https://generativelanguage.googleapis.com/v1beta/models";
 const MARCA = "{{PREGUNTA}}";
+const ESPERA_MS = 40000;   // tiempo máximo por modelo antes de probar el siguiente
 
 // Día de la cuota de Gemini: cambia a medianoche del Pacífico (igual que scripts/estado_ia.py).
 export function diaDeCuota(ahora = new Date()) {
@@ -77,16 +78,31 @@ export default {
     }
     if (!env.GEMINI_API_KEY) return json({ error: "La IA no está configurada." }, 503, cors);
 
-    const r = await fetch(`${GEMINI}/${encodeURIComponent(ctx.modelo)}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: ctx.prompt.replace(MARCA, () => pregunta) }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
-      }),
+    // Modelos en orden de preferencia (config.json → ia.modelos_chat): si uno está saturado (503), sin
+    // cuota (429), retirado (404) o tarda más de ESPERA_MS, se pasa al siguiente.
+    const cuerpo = JSON.stringify({
+      contents: [{ parts: [{ text: ctx.prompt.replace(MARCA, () => pregunta) }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
     });
-    if (r.status === 429) return json({ error: "La IA llegó a su límite gratuito de hoy. Intente después de la 1:00 a. m. (hora de Costa Rica)." }, 429, cors);
-    if (!r.ok) return json({ error: "La IA no respondió. Intente de nuevo en un momento." }, 502, cors);
+    const modelos = [ctx.modelo, ...(ctx.respaldo || [])].filter((m, i, a) => m && a.indexOf(m) === i);
+    let r = null, sinCuota = 0;
+    for (const modelo of modelos) {
+      try {
+        r = await fetch(`${GEMINI}/${encodeURIComponent(modelo)}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+          body: cuerpo,
+          signal: AbortSignal.timeout(ESPERA_MS),
+        });
+      } catch { r = null; continue; }   // tardó demasiado o falló la conexión
+      if (r.ok) break;
+      if (r.status === 429) sinCuota++;
+      if (![404, 429, 500, 503, 504].includes(r.status)) break;   // error de la petición: otro modelo no lo arregla
+    }
+    if (!r || !r.ok) {
+      if (sinCuota === modelos.length) return json({ error: "La IA llegó a su límite gratuito de hoy. Intente después de la 1:00 a. m. (hora de Costa Rica)." }, 429, cors);
+      return json({ error: "La IA está muy ocupada en este momento (es un problema de Google). Intente de nuevo en unos minutos." }, 502, cors);
+    }
 
     // Google contó la consulta: se suma al contador del día (dura 3 días y se borra sola).
     if (env.USO) await env.USO.put(`dia:${dia}`, String(usadas + 1), { expirationTtl: 3 * 86400 });

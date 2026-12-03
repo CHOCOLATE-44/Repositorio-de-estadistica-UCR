@@ -35,6 +35,8 @@
     "_comentario_chat": "url_chat: dirección del intermediario de Cloudflare (ia-chat/). Vacío = se pregunta por GitHub.",
     "url_chat": "https://apuntes-ia.aees-ucr.workers.dev/",
     "chat_max_por_dia": 300,
+    "_comentario_modelos_chat": "Orden de preferencia del chat: si uno está saturado, retirado o tarda más de 40 s, pasa al siguiente. «-latest» apunta solo al modelo más nuevo de ese tipo.",
+    "modelos_chat": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash"],
     "limites_diarios": {
       "gemini-3.5-flash-lite": 500,
       "gemini-3.1-flash-lite": 500

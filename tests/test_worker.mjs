@@ -10,12 +10,13 @@ function kv() {
   return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } };
 }
 
-let respuestaGemini, ultimoCuerpo;
+let respuestaGemini, respaldoGemini, ultimoCuerpo;
 globalThis.fetch = async (url, op = {}) => {
   url = String(url);
   if (url === `${SITIO}data/ia.json`) return new Response(JSON.stringify(CONTEXTO));
   if (url.includes("generativelanguage.googleapis.com")) {
     assert.equal(op.headers["x-goog-api-key"], "CLAVE");
+    if (respaldoGemini) return respaldoGemini(url);
     assert.ok(url.includes("/modelo-x:generateContent"));
     ultimoCuerpo = JSON.parse(op.body);
     return respuestaGemini();
@@ -74,6 +75,57 @@ await prueba("Gemini sin cuota o caído: no cuenta la pregunta", async () => {
   r = await preguntar(e, "algo de anova");
   assert.equal(r.status, 502);
   assert.equal(e.USO.m.size, 0);
+});
+
+await prueba("modelo saturado: responde el de respaldo", async () => {
+  const e = env();
+  const usados = [];
+  CONTEXTO.respaldo = ["modelo-y"];
+  respaldoGemini = (url) => {
+    usados.push(url.includes("/modelo-x:") ? "x" : "y");
+    return url.includes("/modelo-x:") ? new Response("{}", { status: 503 }) : okGemini("Desde el respaldo.")();
+  };
+  const r = await preguntar(e, "el mejor de proba");
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { respuesta: "Desde el respaldo." });
+  assert.deepEqual(usados, ["x", "y"]);
+  assert.equal(e.USO.m.get(`dia:${diaDeCuota()}`), "1");
+  // Todos saturados: mensaje claro y no se cuenta.
+  const e2 = env();
+  respaldoGemini = () => new Response("{}", { status: 503 });
+  const r2 = await preguntar(e2, "el mejor de proba");
+  assert.equal(r2.status, 502);
+  assert.match((await r2.json()).error, /muy ocupada/);
+  assert.equal(e2.USO.m.size, 0);
+  // Todos sin cuota: mensaje de límite diario.
+  respaldoGemini = () => new Response("{}", { status: 429 });
+  assert.equal((await preguntar(env(), "el mejor de proba")).status, 429);
+  delete CONTEXTO.respaldo;
+  respaldoGemini = null;
+});
+
+await prueba("salta modelos retirados o que no responden, en orden", async () => {
+  const e = env();
+  const usados = [];
+  CONTEXTO.respaldo = ["retirado", "lento", "bueno", "sobra"];
+  respaldoGemini = async (url) => {
+    const m = /models\/([^:]+):/.exec(url)[1];
+    usados.push(m);
+    if (m === "modelo-x") return new Response("{}", { status: 503 });
+    if (m === "retirado") return new Response("{}", { status: 404 });
+    if (m === "lento") throw new DOMException("tardó demasiado", "TimeoutError");
+    return okGemini(`Respondió ${m}.`)();
+  };
+  const r = await preguntar(e, "el mejor de proba");
+  assert.deepEqual(await r.json(), { respuesta: "Respondió bueno." });
+  assert.deepEqual(usados, ["modelo-x", "retirado", "lento", "bueno"]);
+  // Un error de la petición (400) no se arregla con otro modelo: no sigue probando.
+  usados.length = 0;
+  respaldoGemini = async (url) => { usados.push(url); return new Response("{}", { status: 400 }); };
+  assert.equal((await preguntar(env(), "el mejor de proba")).status, 502);
+  assert.equal(usados.length, 1);
+  delete CONTEXTO.respaldo;
+  respaldoGemini = null;
 });
 
 await prueba("pregunta vacía, ruta inexistente y CORS", async () => {

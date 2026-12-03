@@ -68,6 +68,17 @@ class PruebasContextoChat(unittest.TestCase):
         self.assertTrue(ctx["modelo"])
         self.assertGreater(ctx["max_por_dia"], 0)
 
+    def test_orden_de_modelos_del_chat(self):
+        datos = {"repositorio": "a/b", "rama": "main", "cursos": [], "apuntes": []}
+        config = {"validacion": {"gemini_modelo": "val", "gemini_modelo_votos": "votos", "gemini_modelo_preguntas": "votos"},
+                  "ia": {"modelos_chat": ["primero", "segundo", "primero"]}}
+        ctx = contexto_ia(datos, "https://a.github.io/b/", config)
+        self.assertEqual(ctx["modelo"], "primero")
+        # Sin repetidos; al final, por si acaso, los modelos de los robots.
+        self.assertEqual(ctx["respaldo"], ["segundo", "votos", "val"])
+        ctx = contexto_ia(datos, "https://a.github.io/b/", {"validacion": config["validacion"], "ia": {}})
+        self.assertEqual((ctx["modelo"], ctx["respaldo"]), ("votos", ["val"]))
+
 
 class PruebasTitulos(unittest.TestCase):
     def test_tildes_romanos_y_erratas(self):

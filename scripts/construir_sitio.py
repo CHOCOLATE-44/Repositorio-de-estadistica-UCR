@@ -109,7 +109,8 @@ def calcular_datos() -> dict:
                "mostrar_desde": config.get("ia", {}).get("mostrar_desde"),
                "url_chat": config.get("ia", {}).get("url_chat") or "",
                "chat_max_por_dia": config.get("ia", {}).get("chat_max_por_dia", 300),
-               "modelo_chat": config["validacion"].get("gemini_modelo_preguntas") or config["validacion"]["gemini_modelo"]},
+               "modelo_chat": ((config.get("ia") or {}).get("modelos_chat") or [None])[0]
+                               or config["validacion"].get("gemini_modelo_preguntas") or config["validacion"]["gemini_modelo"]},
         "cursos": [{k: c.get(k) for k in ("sigla", "nombre", "carpeta", "ciclo", "siglas_equivalentes", "alias")} for c in cursos],
         "apuntes": sorted(apuntes, key=lambda a: (-a["puntaje_ranking"], a["titulo"])),
     }
@@ -123,8 +124,15 @@ def contexto_ia(datos: dict, url_sitio: str, config: dict) -> dict:
     preguntas, con la marca {{PREGUNTA}} donde va la pregunta. Solo trae datos públicos del ranking."""
     from responder_pregunta import prompt  # aquí adentro: responder_pregunta importa este módulo
     val, ia = config["validacion"], config.get("ia", {})
+    # Orden de preferencia (config.json → ia.modelos_chat). Si Google satura un modelo («high demand»),
+    # lo retira o se le acaba la cuota, el chat pasa al siguiente.
+    orden = list(ia.get("modelos_chat") or []) + [val.get("gemini_modelo_preguntas"), val.get("gemini_modelo"),
+                                                   val.get("gemini_modelo_votos")]
+    modelos = [m for i, m in enumerate(orden) if m and m not in orden[:i]]
+    modelo, respaldo = modelos[0], modelos[1:]
     return {
-        "modelo": val.get("gemini_modelo_preguntas") or val["gemini_modelo"],
+        "modelo": modelo,
+        "respaldo": respaldo,
         "max_por_dia": ia.get("chat_max_por_dia", 300),
         "prompt": prompt(MARCA_PREGUNTA, datos, url_sitio),
     }
