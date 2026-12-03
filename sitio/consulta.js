@@ -12,7 +12,38 @@
   const VACIAS = new Set(("apunte apuntes de del con el la los las lo cual cuales es son que mejor mejores " +
     "dame quiero busco buscar hay para un una unos unas y en curso cursos estrellas estrella me muestra " +
     "mostrar ver top a o por favor mas muy recomendado recomendados recomiendas algun alguno tenga tengan " +
-    "tiene tienen sobre votos voto").split(" "));
+    "tiene tienen sobre votos voto uno una algo dame deme necesito ocupo sirva sirve sirvan sirven estudiar " +
+    "repasar ayuda ayude alguna algunos algunas pa pal bueno buena buenos buenas material materiales cosa cosas " +
+    "info informacion hay alguien porfa pls").split(" "));
+
+  // Números escritos de varias formas: «examen 3», «tercer parcial», «III parcial», «lab 2».
+  const ORDINALES = {
+    1: ["1", "i", "primer", "primero", "primera", "1er", "1ro", "1era"],
+    2: ["2", "ii", "segundo", "segunda", "2do", "2da"],
+    3: ["3", "iii", "tercer", "tercero", "tercera", "3er", "3ro", "3era"],
+    4: ["4", "iv", "cuarto", "cuarta", "4to"],
+    5: ["5", "v", "quinto", "quinta"],
+    6: ["6", "vi", "sexto", "sexta"],
+    7: ["7", "vii", "septimo", "setimo", "septima", "setima"],
+    8: ["8", "viii", "octavo", "octava"],
+  };
+  // Clase de material numerado → palabras con las que aparece en los títulos.
+  const NUMERADOS = {
+    Examen: "examen|examenes|parcial|parciales|ex|prueba|pruebas",
+    Laboratorio: "lab|labs|laboratorio|laboratorios",
+    Quiz: "quiz|quices|quizes",
+    "Práctica": "practica|practicas|tarea|tareas",
+  };
+  const FORMAS = Object.values(ORDINALES).flat().sort((a, b) => b.length - a.length).join("|");
+  const NUMERO_DE = Object.fromEntries(Object.entries(ORDINALES).flatMap(([n, fs]) => fs.map((x) => [x, +n])));
+
+  // ¿El texto (ya normalizado) habla del material `clase` número `n`? (p. ej. Examen 3)
+  function mencionaNumero(texto, clase, n) {
+    const formas = ORDINALES[n].join("|");
+    const pal = NUMERADOS[clase];
+    const marca = "(?:n\\.?\\s*[ºo°]?\\.?\\s*|#\\s*|no\\.?\\s+|numero\\s+)?";
+    return new RegExp(`(^|[\\s_-])(?:(?:${pal})\\s*${marca}(?:${formas})|(?:${formas})\\s*(?:${pal}))(?=[\\s_.,-]|$)`).test(texto);
+  }
 
   function formasSigla(sigla) {
     const [pre, num] = sigla.toLowerCase().split("-");
@@ -99,7 +130,7 @@
   function interpretar(texto, cursos, hoy) {
     hoy = hoy || new Date();
     let q = norm(texto);
-    const r = { curso: null, tipo: null, min: null, minVotos: null, orden: null, desde: null, limite: null, resto: "", explicacion: [] };
+    const r = { curso: null, tipo: null, numero: null, min: null, minVotos: null, orden: null, desde: null, limite: null, resto: "", explicacion: [] };
     const quitar = (m) => { q = q.replace(m, " ").replace(/\s+/g, " ").trim(); };
     if (!q) return r;
 
@@ -151,6 +182,18 @@
       }
     }
 
+    // Material numerado: «examen 3», «el tercer parcial», «lab n.º 2». No se filtra por tipo, porque
+    // un resumen para el examen 3 también sirve: se buscan títulos y descripciones que lo mencionen.
+    for (const [clase, pal] of Object.entries(NUMERADOS)) {
+      m = q.match(new RegExp(`(^|\\s)(?:(?:${pal})\\s*(?:#|numero|no)?\\s*(${FORMAS})|(${FORMAS})\\s*(?:${pal}))(?=\\s|$)`));
+      if (m) {
+        r.numero = { clase, n: NUMERO_DE[m[2] || m[3]] };
+        r.explicacion.push(`${clase === "Práctica" ? "práctica" : clase === "Laboratorio" ? "laboratorio" : clase.toLowerCase()} ${r.numero.n}`);
+        quitar(m[0]);
+        break;
+      }
+    }
+
     // Tipo de material: «exámenes de regresión», «quices de probabilidad»
     // (manda la palabra que aparece primero: «resumen parcial» es un resumen).
     let tipo = null;
@@ -189,7 +232,7 @@
     return r;
   }
 
-  const api = { interpretar, normalizar: norm };
+  const api = { interpretar, normalizar: norm, mencionaNumero };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else global.Consulta = api;
 })(typeof window !== "undefined" ? window : globalThis);

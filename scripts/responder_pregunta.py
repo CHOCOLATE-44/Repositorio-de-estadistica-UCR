@@ -35,6 +35,7 @@ def datos_compactos(datos: dict) -> list[dict]:
     return [{
         "curso": f"{a['curso']} {nombres.get(a['curso'], '')}",
         "titulo": a["titulo"],
+        "descripcion": (a.get("descripcion") or "")[:160],
         "tipo": a.get("tipo"),
         "autor": a["autor"],
         "fecha": a["fecha"][:10],
@@ -94,6 +95,9 @@ Responde la pregunta usando EXCLUSIVAMENTE los datos de abajo. Reglas generales:
 
 Cómo decidir «el mejor» (o «los mejores», «el más recomendado»):
 - Para «el mejor» de un curso usa RESUMEN POR CURSO → «mejor»: ya está calculado con el promedio bayesiano.
+- Usa el título Y la «descripcion» para saber de qué trata cada apunte. Si pide algo para un examen, parcial o
+  laboratorio con número («el examen 3», «el tercer parcial»), busca los que lo mencionen en el título o la
+  descripción (un resumen para el examen 3 también sirve) antes de recurrir a los demás del curso.
 - Si pide un TIPO de material (exámenes, quices, prácticas, laboratorios, resúmenes, notas de clase), considera
   solo los apuntes con ese «tipo» en APUNTES. En ese caso NO uses RESUMEN POR CURSO → «mejor» (no distingue tipo):
   ordena por «puntaje_ranking» los de ese tipo que tengan votos y, después, los de ese tipo sin votos.

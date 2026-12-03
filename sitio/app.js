@@ -61,8 +61,16 @@
     };
   }
 
+  // Texto donde se busca: título, descripción del formulario de subida, autor, curso y nombre del archivo.
+  // Los archivos de código también se encuentran con «código», «script» o el lenguaje («r», «python», «sql»).
+  const LENGUAJE = { r: "r", rmd: "r", qmd: "r quarto", py: "python", ipynb: "python jupyter cuaderno", sql: "sql" };
+  const textoDe = (a) => window.Consulta.normalizar(`${a.titulo} ${a.descripcion || ""} ${a.autor} ${a.curso} ` +
+    `${a.ruta.split("/").pop()} ${LENGUAJE[a.formato] ? `codigo script ${LENGUAJE[a.formato]}` : a.formato}`);
+
   function filtrar(e, sinLimite) {
     const q = e.texto.split(" ").filter(Boolean);
+    const num = e.consulta.numero;
+    e.avisos = [];
     let lista = datos.apuntes.filter((a) => {
       if (e.curso && a.curso !== e.curso) return false;
       if (e.tipo && a.tipo !== e.tipo) return false;
@@ -70,18 +78,40 @@
       if (e.min && (a.promedio == null || (e.min.estricto ? a.promedio <= e.min.valor : a.promedio < e.min.valor))) return false;
       if (e.minVotos && a.votos < e.minVotos) return false;
       if (e.desde && new Date(a.fecha) < e.desde) return false;
-      if (q.length) {
-        const heno = sinTildes(`${a.titulo} ${a.autor} ${a.curso} ${a.ruta}`);
-        if (!q.every((w) => heno.includes(w))) return false;
-      }
       return true;
     });
+    const hayOtros = Boolean(e.curso || e.tipo || num || e.min || e.minVotos || e.desde || e.sinVotos);
+    // «examen 3»: lo que lo menciona en el título o la descripción (también resúmenes para ese examen).
+    if (num) {
+      const con = lista.filter((a) => window.Consulta.mencionaNumero(textoDe(a), num.clase, num.n));
+      const nombre = `${num.clase === "Práctica" ? "la práctica" : num.clase === "Laboratorio" ? "el laboratorio" : `el ${num.clase.toLowerCase()}`} ${num.n}`;
+      const delTipo = lista.filter((a) => a.tipo === num.clase);
+      if (con.length) lista = con;
+      else if (delTipo.length) {
+        lista = delTipo;
+        e.avisos.push(`ningún apunte menciona ${nombre}; se muestran los de tipo ${num.clase.toLowerCase()}`);
+      } else e.avisos.push(`ningún apunte menciona ${nombre}; se muestra todo lo demás que pidió`);
+    }
+    // Palabras sueltas: basta con que calce alguna; primero los que calzan más (el título vale el doble).
+    const calces = new Map();
+    if (q.length) {
+      // palabras cortas («r», «ii») solo como palabra completa; las demás, también dentro de otra («regre»).
+      const esta = (t, w) => w.length > 2 ? t.includes(w) : ` ${t} `.includes(` ${w} `);
+      for (const a of lista) {
+        const t = textoDe(a), tit = window.Consulta.normalizar(a.titulo);
+        const n = q.reduce((suma, w) => suma + (esta(tit, w) ? 2 : esta(t, w) ? 1 : 0), 0);
+        if (n) calces.set(a, n);
+      }
+      if (calces.size) lista = lista.filter((a) => calces.has(a));
+      else if (hayOtros) e.avisos.push(`nada menciona «${e.texto}», se muestra lo demás que pidió`);
+      else lista = [];
+    }
     const orden = {
       ranking: (a, b) => b.puntaje_ranking - a.puntaje_ranking || b.votos - a.votos,
       votos: (a, b) => b.votos - a.votos || b.puntaje_ranking - a.puntaje_ranking,
       fecha: (a, b) => new Date(b.fecha) - new Date(a.fecha),
     }[e.orden];
-    lista.sort(orden);
+    lista.sort((a, b) => (calces.get(b) || 0) - (calces.get(a) || 0) || orden(a, b));
     if (e.consulta.limite === 1 && !sinLimite) {
       // «El mejor» es el mejor con votos; uno sin votos solo si nadie ha votado en lo filtrado.
       const votado = lista.find((a) => a.votos > 0);
@@ -96,6 +126,8 @@
   function tarjeta(a) {
     const n = $("#tpl-apunte").content.cloneNode(true);
     n.querySelector(".titulo").textContent = a.titulo;
+    const desc = n.querySelector(".desc");
+    if (a.descripcion) { desc.textContent = a.descripcion; desc.title = a.descripcion; } else desc.remove();
     n.querySelector(".sigla").textContent = a.curso;
     n.querySelector(".autor").textContent = a.autor;
     n.querySelector(".fecha").textContent = fechaCorta(a.fecha);
@@ -137,7 +169,8 @@
     if (!texto) return;
     const partes = [...e.consulta.explicacion];
     if (e.texto) partes.push(`texto «${e.texto}»`);
-    $("#entendi").textContent = partes.length ? `Entendí: ${partes.join(" · ")}` : "";
+    $("#entendi").textContent = (partes.length ? `Entendí: ${partes.join(" · ")}` : "")
+      + (e.avisos && e.avisos.length ? ` (${e.avisos.join("; ")})` : "");
     const p = new URLSearchParams({ template: "preguntar.yml", title: `Pregunta: ${texto.slice(0, 80)}`, pregunta: texto });
     $("#preguntar-ia").href = urlGitHub(`/issues/new?${p}`);
   }
@@ -185,7 +218,7 @@
       : datos.cursos.map((c) => [c, lista.filter((a) => a.curso === c.sigla)]).filter(([, l]) => l.length);
     // Mirando todos los cursos sin buscar nada: solo los mejores de cada curso, para no mostrar
     // un muro de cientos de apuntes. «Ver todos» filtra por ese curso.
-    const resumido = !e.curso && !e.tipo && !f.texto.value.trim();
+    const resumido = !e.curso && !e.tipo && !f.texto.value.trim();  // (con texto escrito se muestra todo)
     for (const [curso, items] of grupos) {
       const sec = document.createElement("section");
       sec.className = "grupo";

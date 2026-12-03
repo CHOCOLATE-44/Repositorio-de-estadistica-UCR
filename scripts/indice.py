@@ -110,6 +110,22 @@ def _historial_altas() -> dict[str, dict]:
     return altas
 
 
+def _issue_por_commit() -> dict[str, int]:
+    """{sha: número de issue} de los commits del robot de subida («Subido desde el issue #N.»)."""
+    try:
+        salida = subprocess.run(["git", "log", "--format=%H%x1f%b%x1e", "--", CARPETA_APUNTES],
+                                cwd=RAIZ, capture_output=True, text=True, check=True).stdout
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return {}
+    issues = {}
+    for bloque in salida.split("\x1e"):
+        sha, _, cuerpo = bloque.strip().partition("\x1f")
+        m = re.search(r"Subido desde el issue #(\d+)", cuerpo)
+        if sha and m:
+            issues[sha] = int(m.group(1))
+    return issues
+
+
 def _login(alta: dict, gh: GitHub | None, cache: dict[str, str | None]) -> str | None:
     """Usuario de GitHub que hizo el commit que agregó el archivo."""
     m = NOREPLY.match(alta.get("email", ""))
@@ -134,6 +150,7 @@ def listar_apuntes(gh: GitHub | None = None) -> list[dict]:
     config, cursos = cargar_config(), cargar_cursos()
     extensiones = set(config["validacion"]["extensiones_permitidas"])
     altas = _historial_altas()
+    issue_de = _issue_por_commit()
     cache_login: dict[str, str | None] = {}
     apuntes = []
     for archivo in sorted((RAIZ / CARPETA_APUNTES).glob("*/*")):
@@ -165,5 +182,6 @@ def listar_apuntes(gh: GitHub | None = None) -> list[dict]:
             "fecha": fecha,
             "autor": login or alta.get("nombre") or "desconocido",
             "autor_login": login,
+            "issue": issue_de.get(alta.get("sha", "")),  # formulario de subida (de ahí sale la descripción)
         })
     return apuntes

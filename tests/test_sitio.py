@@ -5,7 +5,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "scripts"))
 
-from construir_sitio import ARCHIVOS_VERSIONADOS, datos_para_compartir, versionar  # noqa: E402
+from construir_sitio import ARCHIVOS_VERSIONADOS, datos_para_compartir, descripciones, limpiar_descripcion, versionar  # noqa: E402
 from indice import embellecer_titulo, tipo_de  # noqa: E402
 
 
@@ -29,6 +29,31 @@ class PruebasCompartir(unittest.TestCase):
         self.assertIn('og:url" content="https://o.github.io/r/"', listo)
         self.assertIn("212 apuntes de 15 cursos", listo)
         self.assertTrue((RAIZ / "sitio" / "compartir.png").exists())
+
+
+class PruebasDescripciones(unittest.TestCase):
+    def test_limpia_markdown_imagenes_y_enlaces(self):
+        texto = ("Presentación del Tema 4 (clase 16).\n\n- **Curso:** XS-0123\n- **Temas:** [Markov](https://x.org/a) "
+                 "y Chapman\n![foto](https://github.com/user-attachments/assets/abc)\nhttps://ejemplo.com/z")
+        self.assertEqual(limpiar_descripcion(texto),
+                         "Presentación del Tema 4 (clase 16). Curso: XS-0123 Temas: Markov y Chapman")
+
+    def test_corta_en_una_palabra(self):
+        d = limpiar_descripcion("palabra " * 100, maximo=30)
+        self.assertTrue(d.endswith("…"))
+        self.assertLessEqual(len(d), 31)
+
+    def test_lee_el_campo_descripcion_de_los_formularios(self):
+        class Falso:
+            repo = "a/b"
+            def paginar(self, ruta):
+                self.ruta = ruta
+                return [{"number": 7, "body": "### Título\n\nX\n\n### Descripción\n\nResumen del **examen 3**\n\n### Confirmación\n\n- [x] ok"},
+                        {"number": 8, "body": "### Descripción\n\n_No response_"}]
+        gh = Falso()
+        self.assertEqual(descripciones(gh), {7: "Resumen del examen 3"})
+        self.assertIn("labels=subir-apunte", gh.ruta)
+        self.assertEqual(descripciones(None), {})
 
 
 class PruebasTitulos(unittest.TestCase):

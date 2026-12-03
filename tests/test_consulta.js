@@ -43,6 +43,12 @@ const casos = [
   ["media y varianza", { curso: null }],           // términos de estadística no son cursos
   ["prueba de hipótesis", { curso: null }],
   ["bases", { curso: null }],
+  // exámenes y laboratorios numerados (no filtran por tipo: un resumen para el examen 3 también sirve)
+  ["dame uno para el examen 3 de experimentos", { curso: "XS-3150", tipo: null, numero: { clase: "Examen", n: 3 }, resto: "" }],
+  ["algo para el tercer parcial de proba", { curso: "XS-0122", numero: { clase: "Examen", n: 3 }, resto: "" }],
+  ["lab 2 de doe", { curso: "XS-3150", numero: { clase: "Laboratorio", n: 2 } }],
+  ["III parcial de mp2", { curso: "XS-0123", numero: { clase: "Examen", n: 3 } }],
+  ["exámenes de regresión", { tipo: "Examen", numero: null }],
 ];
 let fallos = 0;
 for (const [texto, esperado] of casos) {
@@ -52,5 +58,19 @@ for (const [texto, esperado] of casos) {
     catch { fallos++; console.error(`✗ «${texto}» → ${k}: ${JSON.stringify(r[k])} (esperado ${JSON.stringify(v)})`); }
   }
 }
-console.log(fallos ? `${fallos} fallos` : `✓ ${casos.length} consultas interpretadas correctamente`);
+// Títulos que mencionan (o no) un examen/laboratorio numerado
+const { mencionaNumero, normalizar } = require(path.join(__dirname, "..", "sitio", "consulta.js"));
+const titulos = [
+  ["Resumen teórico examen 3", "Examen", 3, true],
+  ["Resumen para el segundo examen", "Examen", 2, true],
+  ["II parcial II ciclo 2026", "Examen", 2, true],
+  ["I parcial 2025 II ciclo", "Examen", 2, false],
+  ["Discretos examen 1 2021", "Examen", 2, false],
+  ["Lab n.º 3 diseños con dos factores", "Laboratorio", 3, true],
+  ["Laboratorio 6 asfalto", "Laboratorio", 3, false],
+];
+for (const [t, clase, n, esperado] of titulos) {
+  if (mencionaNumero(normalizar(t), clase, n) !== esperado) { fallos++; console.error(`✗ «${t}» ${clase} ${n}: esperado ${esperado}`); }
+}
+console.log(fallos ? `${fallos} fallos` : `✓ ${casos.length} consultas y ${titulos.length} títulos interpretados correctamente`);
 process.exit(fallos ? 1 : 0);

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import sys
 from datetime import datetime, timezone
@@ -17,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from comun import RAIZ, GitHub, cargar_config, cargar_cursos  # noqa: E402
+from comun import RAIZ, GitHub, cargar_config, cargar_cursos, leer_formulario  # noqa: E402
 import estado_ia  # noqa: E402
 from indice import listar_apuntes  # noqa: E402
 from votos import (ETIQUETA_ANULADO, ETIQUETA_RECHAZADO, ETIQUETA_VOTO,  # noqa: E402
@@ -58,12 +59,43 @@ def agregar(apuntes: list[dict], votos: list[dict], config: dict) -> None:
         a["opiniones"] = [{k: v[k] for k in ("usuario", "puntuacion", "justificacion", "fecha", "url")} for v in vs]
 
 
+def limpiar_descripcion(texto: str, maximo: int = 400) -> str:
+    """Descripción del formulario de subida en una sola línea, sin imágenes, enlaces ni Markdown."""
+    t = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", texto or "")             # imágenes pegadas
+    t = re.sub(r"<img[^>]*>", " ", t)
+    t = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", t)                     # [texto](url) → texto
+    t = re.sub(r"https?://\S+", " ", t)
+    t = re.sub(r"[*_`#>]+|^\s*[-•]\s+", " ", t, flags=re.M)
+    t = " ".join(t.split())
+    if len(t) > maximo:
+        t = t[:maximo].rsplit(" ", 1)[0] + "…"
+    return t
+
+
+def descripciones(gh: GitHub | None) -> dict[int, str]:
+    """{número de issue: descripción} de los formularios «Subir apunte» (una sola consulta por cada 100)."""
+    if not gh:
+        return {}
+    salida = {}
+    try:
+        for issue in gh.paginar(f"/repos/{gh.repo}/issues?labels=subir-apunte&state=all"):
+            d = limpiar_descripcion(leer_formulario(issue.get("body") or "").get("descripcion", ""))
+            if d:
+                salida[issue["number"]] = d
+    except Exception as e:  # sin API no hay descripciones, pero el sitio se publica igual
+        print(f"Aviso: no se pudieron leer las descripciones: {e}")
+    return salida
+
+
 def calcular_datos() -> dict:
     """Inventario de apuntes + votos agregados (lo que se publica como puntuaciones.json)."""
     config, cursos = cargar_config(), cargar_cursos()
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     gh = GitHub() if os.environ.get("GITHUB_TOKEN") and repo else None
     apuntes = listar_apuntes(gh)
+    desc = descripciones(gh)
+    for a in apuntes:
+        a["descripcion"] = desc.get(a.get("issue"), "")
     rutas = {a["ruta"]: a for a in apuntes}
     votos = recolectar_votos(gh, rutas, config)
     agregar(apuntes, votos, config)
