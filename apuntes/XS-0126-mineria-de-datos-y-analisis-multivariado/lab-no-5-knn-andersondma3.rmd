@@ -1,0 +1,231 @@
+---
+title: "INTRODUCCION AL ANALISIS MULTIVARIADO"
+subtitle: Lab. No.5 - K-VECINOS MÁS CERCANOS
+output:
+  pdf_document: default
+  html_document:
+    highlight: tango
+    theme: cerulean
+editor_options:
+  chunk_output_type: console
+---
+
+\section {K-VECINOS MÁS CERCANOS (KNN)}
+
+En este laboratorio se presenta técnica de clasificación llamada k-vecinos más cercanos (KNN, siglas en inglés).  Se utilizan datos de una base de datos extraída del repositorio https://www.kaggle.com/datasets/.  
+
+Se utiliza la librería `class` (Venables & Ripley, 2022)  para aplicar el algoritmo de k-vecinos más cercanos.  
+
+\begin{center}
+\noindent\hrule
+\end{center}
+
+\subsection* {CRÉDITO}
+
+Se quiere predecir el tipo de cliente (bueno o malo) usando las siguientes variables que se analizan antes de otorgar un crédito:
+
+* edad: edad del cliente en años cumplidos.
+* antig_laboral: antiguedad laboral del cliente en años.
+* vivienda: tipo de vivienda (propia, padres, alquilada, contrato privado y otros).
+* estado_civil: estado de civil del cliente (soltero, casado, separado, divorciado y viudo).
+* trabajo: tipo de trabajo del cliente (asalariado, independiente, temporal y otros).
+* ingreso: salario mensual del cliente.
+* gasto: gasto mensual del cliente.
+* deuda: deuda mensual del cliente.
+* ahorro: deuda mensual del cliente.
+* patrimonio: valor del patrimonio de cliente.
+* porc_deuda: $\frac{deuda}{ingreso} * 100$
+* porc_ahorro: $\frac{ahorro}{ingreso} * 100$
+* porc_gasto: $\frac{gasto}{ingreso} * 100$
+* sobreendeudado: 1 si el cliente esta sobreendeudado y 0 si no.
+* plazo: plazo del préstamo solicitado.
+* monto: monto del préstamo solicitado.
+* garantia: valor de la garantia.
+* montoGarantia: $\frac{monto}{garantia} * 100$
+
+\begin{center}
+\noindent\hrule
+\end{center}
+
+\subsection*{EJERCICIOS}
+
+1. Procedimiento manual. Se utilizará la base2 que se encuentra en "Credit.Rdata".
+
+a) Use los primeros 50 datos de base2 para entrenamiento y los siguientes 10 para validación.  Forme las dos bases.
+
+```{r}
+setwd("~/VI Ciclo statistics/Mineria y Multi/Lab5")
+load("Credit.Rdata")
+train=base2[1:50,-(3:6)]
+test=base2[51:60,-(3:6)]
+```
+
+
+```{r}
+base2$sobreendeudado = factor(base2$sobreendeudado)
+```
+
+```{r}
+table(base2$cliente,base2$sobreendeudado)
+```
+
+
+
+b) Haga la clasificación manualmente usando 3 vecinos más cercanos de los 10 datos de validación, usando las distancias a los 50 datos de entrenamiento. Use la distancia euclídea. La variable "cliente" indica el grupo y es la variable objetivo. 
+
+
+```{r}
+pred=c()
+for(i in 1:10){
+  d=as.matrix(dist(rbind(train[,-1],test[i,-1])))[51,-51] # se obtiene la distancia de la unión de las dos bases
+  o=order(d) # orderna según la distancia 
+  clas=train[o,][1:3,1]
+  tab=table(clas)
+  pred[i]= names(tab)[which(tab==max(tab))]
+}
+pred
+
+```
+
+
+
+```{r}
+# 1. Separar la base en entrenamiento y prueba
+train = base2[1:50, -c(3:6)]   # filas 1 a 50, sin las columnas 3 a 6
+test  = base2[51:60, -c(3:6)]  # filas 51 a 60, sin las columnas 3 a 6
+
+# 2. Unir ambas bases en una sola (60 filas)
+D = rbind(train, test)         # filas 1-50 = train, filas 51-60 = test
+
+# 3. Matriz de distancias euclidianas entre todas las filas
+d = as.matrix(dist(D))         # matriz 60 x 60; d[i, j] = distancia entre la fila i y la j
+
+# 4. Quedarse solo con las distancias train vs. test
+d1 = d[1:50, 51:60]            # matriz 50 x 10
+                               # filas    = individuos del train
+                               # columnas = individuos del test
+                               # d1[i, j] = distancia del individuo i del train al j del test
+```
+
+
+```{r}
+# 5. Para cada individuo del test (cada columna), las 3 distancias más pequeñas
+apply(d1, 2, function(col) sort(col)[1:3])
+```
+
+
+```{r}
+apply(d1, 2, function(col) order(col)[1:3])   # número de fila en el train de los 3 vecinos
+```
+
+
+```{r}
+eval = function(y, pred) {
+  confu = table(y, pred)
+  e = 1 - sum(diag(confu)) / sum(confu)
+  falsos = 1 - diag(confu) / apply(confu, 1, sum)
+  error = c(e, falsos) * 100
+  names(error) = c("e", "FP", "FN")
+  return(list(Matriz = confu, Error = error))
+}
+
+knn_errores = function(xtrain, ytrain, xtest, ytest, k) {
+  n1 = nrow(xtrain)               
+  n2 = nrow(xtest)                
+  
+  
+  # Distancias de todos contra todos y nos quedamos con train vs. validación
+  D  = rbind(xtrain, xtest)
+  d  = as.matrix(dist(D))
+  d1 = d[1:n1, (n1 + 1):(n1 + n2), drop = FALSE]   
+
+  vecinos = apply(d1, 2, function(col) order(col)[1:k])
+  vecinos = matrix(vecinos, nrow = k)              
+
+  
+  pred = c()
+  for (i in 1:n2) {
+    tab = table(ytrain[vecinos[, i]])
+    pred[i] = names(tab)[which.max(tab)]
+  }
+
+  pred = factor(pred, levels = levels(ytrain))     # mismos niveles para la tabla 2x2
+  return(eval(ytest, pred))
+}
+```
+
+
+
+```{r}
+xtrain = train[, names(train) != "cliente"]
+xtest  = test[, names(test) != "cliente"]
+
+knn_errores(xtrain, train$cliente, xtest, test$cliente, k = 5)
+```
+
+
+
+c) Use la función `knn` de la librería `class` de la siguiente forma `knn(train,test,clase,k = 3)`, donde `train` son los datos de entrenamiento (sin la variable objetivo), `test` son los datos de validación y `clase` es la variable objetivo de la base de entrenamiento.
+
+```{r}
+suppressMessages(library(class))
+pred2=knn(train[,-1],test[,-1],train$cliente,k = 3)
+```
+
+
+d) Verifique que la clasificación manual coincide con la realizada con la función `knn`.
+
+```{r}
+table(pred,pred2)
+```
+
+
+2. Validación entrenamiento/prueba:
+
+a) Escoja solo las variables numéricas de base2 y estandarícelas.  Luego pegue la variable objetivo y llame a esta base3.
+
+```{r}
+base3=data.frame(scale(base2[,-c(1,3:6)]))
+base3$cliente=base2$cliente
+names(base3)
+
+```
+
+
+b) Haga una base de entrenamiento con el 80% de los datos y una base de prueba con el resto.
+
+```{r}
+set.seed(10)
+n=nrow(base3)
+s=sample(1:n,round(0.8*n))
+train=base3[s,]
+test=base3[-s,]
+```
+
+
+c) Lleve a cabo la clasificación usando diferentes cantidades de vecinos y almacene el error de clasificación. Decida un número adecuado de vecinos.
+
+```{r}
+E=c()
+for(k in 1:15){
+  pred = knn(train[,-15],test[,-15],train$cliente,k = k)
+  confu= table(test$cliente,pred)
+  error= 1-sum(diag(confu))/sum(confu)
+  E[k]=error
+}
+
+```
+
+
+```{r}
+plot(E,pch=18)
+```
+
+Entre 9 y 11 vecinos.
+
+
+\begin{center}
+\noindent\hrule
+\end{center}
+
+

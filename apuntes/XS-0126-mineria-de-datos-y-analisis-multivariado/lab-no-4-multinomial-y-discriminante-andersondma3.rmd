@@ -1,0 +1,664 @@
+---
+title: "INTRODUCCION AL ANALISIS MULTIVARIADO"
+subtitle: "Lab. No.4 - LOGISTICA MULTINOMIAL Y DISCRIMINANTE"
+output:
+  html_document: 
+    highlight: tango
+    theme: cerulean
+editor_options: 
+  chunk_output_type: console
+---
+
+### IRIS
+
+La base de datos Iris corresponde a Fisher o a Anderson y es famosa. Se cuenta con las medidas en centímetros de un conjunto de 150 flores: largo y ancho del sépalo, largo y ancho del pétalo. Se cuenta con 50 flores de cada una de 3 especies: Iris setosa, versicolor, y virginica.  Los datos se encuentran en el archivo `iris.Rdata`.
+ 
+1. Haga una base con una muestra de 100 flores. Use RNGkind(sample.kind = "Rounding") y set.seed(10). La base de aprendizaje se llamará `basea` y la de validaciónse llamará `basev`. 
+
+```{r}
+  load("iris.Rdata")
+  RNGkind(sample.kind = "Rounding")
+  set.seed(10)
+  n=nrow(base)
+  m     = sample(1:n,100)
+  basea = base[m,]
+  basev = base[-m,]
+
+```
+
+
+```{r}
+  set.seed(10)
+  n=nrow(base)
+  m     = sample(1:n,99)
+  basea = base[m,]
+  basev = base[-m,]
+```
+
+```{r}
+basese = base[base$especie == "setosa",]
+n=nrow(basese)
+  mse     = sample(1:n,33)
+  basease = basese[mse,]
+  basevse = basese[-mse,]
+```
+
+
+```{r}
+basevir = base[base$especie == "virginica",]
+n=nrow(basevir)
+  mvir    = sample(1:n,33)
+  baseavir = basevir[mvir,]
+  basevvir = basevir[-mvir,]
+```
+
+
+```{r}
+basever = base[base$especie == "versicolor",]
+n=nrow(basever)
+  mver     = sample(1:n,33)
+  baseaver = basever[mver,]
+  basevver = basever[-mver,]
+```
+
+```{r}
+base_comple= rbind(basease,baseavir,baseaver)
+base_rest =  rbind(basevse,basevvir,basevver)
+```
+
+```{r}
+table(base_comple$especie)
+table(base_rest$especie)
+```
+
+
+```{r}
+library(dplyr)
+
+
+muestra <- base %>%
+  group_by(especie) %>%
+  slice_sample(n = 33, replace = FALSE) %>%
+  ungroup()
+```
+
+
+
+
+
++ Observe cuántos datos quedaron en la base de entrenamiento de cada especie.
+```{r}
+table(basea$especie)
+```
+
+
++ Cómo podría hacerse para tener el mismo número de datos de cada especie en la base de entrenamiento? (no tiene que hacerlo)
+
+2.	Visualice los datos de la base de aprendizaje por pares de variables poniendo colores por especie.
+
+```{r}
+sp=unclass(basea$especie)
+pairs(basea[,-5],col=sp,pch=18)
+
+```
+
+```{r}
+boxplot(largo.sep~especie, data = base)
+```
+
+```{r}
+boxplot(especie~largo.sep, data = base)
+```
+
+
+```{r}
+boxplot(largo.pet~especie, data = base)
+
+
+```
+
+```{r}
+boxplot(ancho.sep~especie, data = base)
+```
+
+
+```{r}
+x = c(25,30,32,34,30,45,60,70)
+y = c(1,1,1,1,2,2,2,2)
+y = factor(y)
+mod = glm(y~x, family = "binomial")
+mod1=multinom(y~x)
+```
+
+```{r}
+cbind(x,y)
+```
+
+```{r}
+x = c(25,30,32,34,30,45,60,70,80,82,81,85)
+y = c(1,1,1,1,2,2,2,2,3,3,3,3)
+y = factor(y)
+#mod = glm(y~x, family = "binomial")
+mod1=multinom(y~x)
+```
+
+```{r}
+library(nnet)
+y = factor(y)
+mod1=multinom(y~x)
+
+```
+
+```{r}
+mod = glm(y~x, family = "binomial")
+```
+
+
+
+
+
+
++	Observe el comportamiento de los dos tipos para las diferentes combinaciones de variables.  Vea en particular si algunas de ellas serían suficientes para clasificar.
+
+Los grupos están muy definidos y con algunos pares de variables se logra clasificar bien las flores en sus grupos, por ejemplo con el ancho y largo del pétalo hay una buena definición de los tres grupos.
+
+3.	Proponga un modelo logístico multinomial y estime sus parámetros usando la base de entrenamiento.  Use la función `multinom` de la librería `nnet`.
+
+```{r}
+library(nnet)
+mod1=multinom(especie~.,basea)
+
+```
+
+```{r}
+summary(mod1)
+```
+
+
++ Observe si hubo convergencia.  Qué se entiende con que hay convergencia?  Qué se podría hacer si no hubiera convergencia?
+
+```{r}
+mod1$convergence
+```
+
+Un 1 indica que hubo convergencia. Eso significa que después de 100 iteraciones las estimaciones de los coeficientes no cambian mucho. Si no hubiera convergencia se puede aumentar el número de iteraciones.
+
++ Tome el individuo 32 de la base de validación.  Cuáles son los valores de las 4 variables para ese individuo?  A cuál especie pertenece?
+
+```{r}
+basev[32,]
+```
+
+Esta flor es de la especie versicolor.
+
++ Obtenga la parte lineal para ese individuo en cada ecuación (versicolor y virginica).
+
+```{r}
+x=cbind(1,basev[32,1:4])
+beta1=summary(mod1)$coefficients[1,]
+beta2=summary(mod1)$coefficients[2,]
+
+PL1=sum(x*beta1)
+PL2=sum(x*beta2)
+
+```
+
+
++ Obtenga la probabilidad de pertenencia a la especie versicolor para ese individuo. Use 3 decimales.
+
+```{r}
+den=1+exp(PL1)+exp(PL2)
+round(exp(PL1)/den,3)
+
+```
+
+
++ Obtenga la probabilidad de pertenencia a la especie virginica para ese individuo. Use 3 decimales.
+
+```{r}
+round(exp(PL2)/den,3)
+```
+
+
++ Obtenga la probabilidad de pertenencia a la especie setosa para ese individuo. Use 3 decimales.
+
+```{r}
+round(1/den,3)
+```
+
+
++	Obtenga las probabilidades de pertenencia a cada especie para los individuos de la base de validación usando `predict`, indique `type="probs"` para obtener las probabilidades.  Extraiga las probabilidades para el individuo 32 (use 3 decimales).
+
+```{r}
+probs=predict(mod1,basev,type="probs")
+round(probs[32,],3)  
+
+```
+
+
++	Haga la tabla de confusión al clasificar los datos de la base de validación.  Para obtener la clasificación use `predict` pero elimine `type="probs"`.
+
+```{r}
+sp2=predict(mod1,basev)
+  table(basev$especie,sp2)
+
+```
+
+
++	Realice el proceso de selección de variables  hacia atrás. ¿Cuál resultado es más conveniente?   Use la función  `step(mod1)` que usa el criterio de Akaike. 
+
+
+```{r}
+mod2=step(mod1)
+```
+
+
+
+```{r}
+summary(mod2)
+```
+
++ •	Realice el proceso de selección usando el criterio de la probabilidad asociada al comparar dos modelos. En este caso no funciona drop1 por lo que tiene que hacer todos los modelos posibles al eliminar una variable a la vez y luego compararlos con el modelo grande mediante anova(moda,modb).
+
+```{r}
+mod21=update(mod1,.~.-largo.sep)
+```
+
+```{r}
+mod22=update(mod1,.~.-largo.pet)
+```
+
+
+```{r}
+  mod23=update(mod1,.~.-ancho.sep)
+```
+
+
+```{r}
+  mod24=update(mod1,.~.-ancho.pet)
+```
+
+
+```{r}
+anova(mod1,mod21)
+```
+
+```{r}
+  anova(mod1,mod22)
+```
+
+```{r}
+anova(mod1,mod23)
+```
+
+
+```{r}
+anova(mod1,mod24)
+```
+
+
+```{r}
+mod31=update(mod21,.~.-largo.pet)   
+```
+
+```{r}
+mod32=update(mod21,.~.-ancho.sep)
+```
+
+```{r}
+mod33=update(mod21,.~.-ancho.pet)
+```
+
+
+```{r}
+anova(mod21,mod31)
+```
+
+
+```{r}
+anova(mod21,mod32)
+```
+
+```{r}
+anova(mod21,mod33)
+```
+
+El proceso se detiene después de haber eliminado el largo del sépalo, y se dejan las otras 3 variables. Tanto con el criterio AIC como con la probabilidad se llega al mismo modelo.
+
++ Obtenga la tabla de confusión y compárela con la obtenida con el modelo completo.  Para almacenar el resultado del step en mod2, haga `mod2=step(mod1)`
+
+```{r}
+  table(basev$especie,predict(mod2,basev))
+```
+
+```{r}
+table(basev$especie,predict(mod21,basev))
+```
+
+```{r}
+table(basev$especie,predict(mod1,basev))
+```
+
+La eliminación de la variable de largo de sépalo no perjudicó sustancialmente la clasificación en la base de validación. Solo dos individuos adicionales fueron mal clasificados.
+
+### SECUNDARIA
+
+El conjunto de datos contiene variables sobre 200 estudiantes. Los estudiantes que ingresan a la escuela secundaria hacen la elección de un programa de tres posibles: general, vocacional y académico. Su elección puede ser modelada usando algunas variables predictoras. A continuación, se describen las variables:
+
+genero: género del estudiante (femenino, masculino).
+
+nivelsocio: estrato socioeconómico (bajo, medio, alto).
+
+tipo: tipo de escuela (privada, publica).
+
+programa: tipo de programa elegido por el estudiante (general, vocacional, académico).
+
+lectura, escritura, mate, ciencias y sociales son variables continuas que representan los puntajes en cada una de esas materias.  Los datos se encuentran en el archivo `secundaria.Rdata`.
+
+
+1. Cargue la base y observe cuántos estudiantes hay de cada programa. 
+
+```{r}
+load("secundaria.Rdata")
+table(base$programa)
+
+```
+
+
+2. Corra un modelo de regresión logística multinomial para el programa como respuesta. Use como predictores el género, el estrato socioeconómico y el tipo de colegio como predictores.
+
+```{r}
+mod1=multinom(programa~genero+nivelsocio+tipo,base)
+```
+
+```{r}
+summary(mod1)
+```
+
+
++ Observe cuántos individuos hay en cada combinación de la variable respuesta y cada predictor.
+```{r}
+table(base$programa,base$genero)
+```
+
+```{r}
+table(base$programa,base$nivelsocio)
+```
+
+```{r}
+table(base$programa,base$tipo)
+```
+
+
++ Note que solo hay dos estudiantes de escuela privada en vocacional. Busque esos estudiantes y elimínelos de la base.
+
+```{r}
+which(base$programa=="vocacional" & base$tipo=="privada")
+```
+
+```{r}
+base1=base[-c(98,116),]
+```
+
+
++ Corra nuevamente el modelo usando la base donde se eliminaron esos dos estudiantes.
+
+```{r}
+mod2=multinom(programa~genero+nivelsocio+tipo,base1)
+```
+
++ Compare los errores estándar de los dos modelos.
+
+```{r}
+summary(mod1)$stand
+```
+
+```{r}
+summary(mod2)$stand
+```
+
+En la ecuación de vocacional hay un aumento sustancial en los errores estándar del intercepto y del coeficinete para tipo pública
+
+### CRANEOS
+
++ Se tienen datos de 32 cráneos recogidos en el Tibet los cuales han sido clasificados en 2 tipos raciales. 
+
++ Se cuenta con 5 medidas antropométricas de longitudes y anchuras de cráneo y cara las cuales se van a utilizar para construir una función discriminante.
+
++	Los datos se encuentran en el archivo “Tibet.Rdata”
+
+
+1.	Visualice los datos por pares de variables poniendo colores por tipo de cráneo.
+
+```{r}
+load("Tibet.Rdata")
+pairs(base[,-6],col=base$tipo)
+
+```
+
+
++ Observe el comportamiento de los dos tipos para las diferentes combinaciones de variables.  Vea en particular si algunas de ellas serían suficientes para clasificar.
+
+   Al observar los gráficos anteriores se ve que en cualquiera de ellos hay un traslape entre los dos grupos, es decir que con sólo dos variables no se logra hacer una buena clasificación. Donde se ve que hay menos traslape es cuando se usan anchura y longitud. Se requerirían al menos 3 variables para hacer una mejor clasificación.
+
+2.	Obtenga las matrices de covariancias para cada tipo de cráneo.  
++ Compárelas visualmente.
+
+```{r}
+S1=var(base[base$tipo==1,-6])
+S2=var(base[base$tipo==2,-6])
+round(S1,2)
+
+```
+
+```{r}
+round(S2,2)
+```
+
+```{r}
+round(S1-S2,2)
+```
+
+Se nota una enorme diferencia en la variancia de anchura de cara puesto que en el tipo1 es 66.21 mientras que en el tipo2 es 17.96 lo cual da una diferencia de 48.25. Hay dos covariancias que difieren en más de 30 unidades. Podría pensarse que las matrices de covariancia de las dos poblaciones de donde provienen los datos no son iguales.
+
+
++	Haga la prueba multivariada de Box (M de Box) para verificar que las dos matrices de covariancias son iguales. Use la función boxM de la librería biotools:
+boxM(basex,tipo). Recuerde que en basex sólo se incluyen las variables métricas que se usarán para hacer la función de clasificación.
+
+```{r}
+library(biotools)
+boxM(base[,-6],base$tipo )
+```
+
+Este resultado es sorprendente pues no se logra rechazar la hipótesis de igualdad de matrices de covariancias. El hecho de haber encontrado una variancia diferente y posiblemente un par de covariancias, no parece dar evidencia suficiente para decir que las matrices completas son tan diferentes. Posiblemente la prueba no tienen tanta potencia con esta cantidad de datos. Entonces se puede asumir que las matrices de covariancias son iguales.
+
+
++	Obtenga la matriz de covariancias combinada.
+
+```{r}
+n=table(base$tipo)
+n
+
+```
+
+```{r}
+Sp=((n[1]-1)*S1+(n[2]-1)*S2)/(sum(n)-2)
+round(Sp,2)
+```
+
+
+
+3.	Verifique el supuesto de normalidad:
+
++ Haga el qqplot multivariado para cada tipo de cráneo (tiene que hacer dos gráficos). Para hacer esto defina una sub-base para cada tipo de cráneo llamada b; n y p son el número de filas y columnas de b, respectivamente. Primero se calculan las distancias de Mahalanobis cuadrática de cada punto a su centroide. Debe especificarse la matriz de covariancias:
+
+```{r}
+par(mfrow=c(1,1))
+b=subset(base,base$tipo==1)[,-6]
+n <- nrow(b); p <- ncol(b)
+d <- mahalanobis(b, colMeans(b), cov(b))   # distancias al centroide 
+qqplot(qchisq(ppoints(n), df = p), d,
+       ylab = "Mahalanobis D2")
+abline(0,1)
+
+```
+
+
+```{r}
+b=subset(base,base$tipo==2)[,-6]
+n <- nrow(b); p <- ncol(b)
+d <- mahalanobis(b, colMeans(b), cov(b))   # distancias al centroide 
+
+qqplot(qchisq(ppoints(n), df = p), d,
+       ylab = "Mahalanobis D2")
+abline(0,1)
+
+```
+
+En los gráficos multivariados tampoco hay ningún indicio de falta de normalidad.
+
+4. Asuma probabilidades a priori iguales para cada tipo de cráneo. Calcule el valor de las dos funciones discriminantes lineales para cada cráneo mediante:
+$$L_i(x)=\bar{x}_i^´S_p^{-1}\left(x-\frac{1}{2}\bar{x}_i\right) $$
+
+```{r}
+med=matrix(nrow=5,ncol=2)
+  for(i in 1:5) med[i,]=tapply(base[,i],base$tipo,mean)
+  N=nrow(base)
+  L=matrix(nrow=N,ncol=2)
+  for(i in 1:N){
+    xi=base[i,-6]
+    L[i,1]=t(med[,1])%*%solve(Sp)%*%t(xi-0.5*med[,1])
+    L[i,2]=t(med[,2])%*%solve(Sp)%*%t(xi-0.5*med[,2])
+  }
+
+```
+
+```{r}
+ round(L,1)
+```
+
+
+
+
++ Calcule las probabilidades a posteriori.
+
+```{r}
+prob=exp(L)/(exp(L[,1])+exp(L[,2]))
+  round(prob,2)
+
+```
+
+
++ Decida a cuál tipo asigna cada cráneo usando los resultados de las dos funciones anteriores.
+
+```{r}
+clas1=ifelse(L[,1]>L[,2],1,2)
+clas1
+
+```
+
+
+```{r}
+clas2=1*(prob[,1]>=0.5)+2*(prob[,2]>0.5)
+table(clas1,clas2)
+```
+
+
++ Haga una tabla de confusión y calcule los porcentajes de clasificación errónea para cada tipo. 
+
+```{r}
+tab=table(base$tipo,clas1)
+tab
+```
+
+Hay 3 cráneos de cada tipo mal clasificados.
+
+
++ Use la función lda de la librería MASS. Debe escribir el modelo de la misma forma que se hace en lm. Llámelo mod1. Se pueden indicar probabilidades a priori con prior=c(0.5,0.5), si no se hace, el default son las proporciones observadas. 
+
+```{r}
+library(MASS)
+mod1=lda(tipo~.,base,prior=c(0.5,0.5))
+
+```
+
+
++ Haga la clasificación basada en las funciones discriminantes obtenidas anteriormente en mod1. Para esto use predict(mod) y observe el resultado.  Compare estos resultados con los obtenidos manualmente en los puntos anteriores.
+
+```{r}
+pr=predict(mod1)
+table(base$tipo,pr$class)
+
+```
+
+Se obtienen los mismos resultados.
+
++ Clasifique dos cráneos que tienen los siguientes valores para las variables utilizadas: 171,140.5,127.0,69.5,137.0  y 179.0,132.0,140.0,72.0,138.5. Use la función predict de forma similar a un modelo de regresión.
+
+```{r}
+predict(mod1,data.frame(longitud=c(171,179),anchura=c(140.5,132),
+                        altura=c(127,140),altura.cara=c(69.5,72),
+                        anchura.cara=c(137,138.5)))
+
+```
+
+El primer cráneo se clasifica como tipo1 y el segundo como tipo2.
+
++ Realice el proceso de selección de variables con el stepwise hacia adelante para clasificación mediante la función greedy.wilks de  la librería klaR:
+greedy.wilks(tipo ~ .,data=base, prior=c(0.5,0.5), "lda", niveau = 0.05)
+
+```{r}
+#install.packages("klaR")
+library(klaR)
+sc = greedy.wilks(tipo ~ .,data=base, prior=c(0.5,0.5), 
+                   "lda", niveau = 0.05)
+sc
+
+```
+
+Mediante la selección se sugiere usar solamente altura de la cara.
+
++ Escriba el modelo sugerido por el resultado del proceso de selección de variables  y obtenga nuevamente la tabla de confusión. Compárela con la que obtuvo anteriormente. Es conveniente este resultado?
+
+```{r}
+mod2=lda(tipo~altura.cara,prior=c(0.5,0.5),base)
+pr2=predict(mod2)
+tab2=table(base$tipo,predict(mod2)$class)
+tab2
+
+```
+
+Aumentaron los casos mal clasificados en el tipo 1.
+
+5. Proponga un modelo logístico y estime sus parámetros.
+
++ Haga la tabla de confusión y compárela con la obtenida anteriormente con LDA y con todas las variables.
+
+```{r}
+mod3=glm(factor(tipo)~.,data=base,
+           family=binomial)
+pr3=predict(mod3,type="response")>0.5
+table(base$tipo,pr3)
+
+```
+
+
++ Realice el proceso de selección de variables. Compárelo con el obtenido con el que sugiere el LDA.
+
+```{r}
+mod4=step(mod3)
+```
+
+```{r}
+summary(mod4)
+```
+
+```{r}
+pr4=predict(mod4,type="response")>0.5
+table(base$tipo,pr4)
+
+```
+
+En este caso solo se elimina la altura, mientras que el LDA elimina otras 3 variables además de la altura, dejando solamente la altura de la cara.
+
+

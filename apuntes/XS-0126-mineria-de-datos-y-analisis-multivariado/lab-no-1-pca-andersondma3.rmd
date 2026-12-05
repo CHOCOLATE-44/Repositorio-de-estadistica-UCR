@@ -1,0 +1,622 @@
+---
+title: "MINERIA DE DATOS Y ANALISIS MULTIVARIADO"
+subtitle: Lab. No.1 - COMPONENTES PRINCIPALES
+output:
+  pdf_document: default
+  html_document:
+    highlight: tango
+    theme: cerulean
+editor_options:
+  chunk_output_type: console
+---
+
+\section{ANÁLISIS DE COMPONENTES PRINCIPALES}
+
+En este laboratorio se presenta el procedimiento utilizado para el Análisis de Componentes Principales (PCA, siglas en inglés), tanto basándose en la matriz de covarianzas como en la matriz de correlaciones, siendo este último el método utilizado para variables estandarizadas.  Se utilizan datos históricos de las competencias de la heptatlón femenina de las Olimpiadas de 1988 en Seúl.
+
+Se utilizan las librerías `corrgram` (Wright, 2021) y `corrplot` (Wei & Simko, 2024)  para obtener los coeficientes de correlación de un conjunto de variables y hacer una representación gráfica.  Luego se usa la librería `psych` (Revelle, 2024) para realizar la prueba de Bartlett y obtener el KMO.  También se usa la librería `AMR` (Berends, Luz, Friedrich, Sinha, Albers & Glasner, 2022) junto con `ggplot2` (Wickham, 2016) para construir un gráfico biplot.
+
+\begin{center}
+\noindent\hrule
+\end{center}
+
+\subsection* {HEPTATLON}
+
+La pentatlón se realizó por primera vez en Alemania en 1928. Inicialmente incluía lanzamiento de peso, salto largo, 100m, salto alto y javalina. En 1964 llegó a ser el primer evento olímpico combinado para mujeres y consistía en 80m vallas, lanzamiento, salto alto, salto largo y 200m. En 1977 los 200m fueron reemplazados por carrera de 800m, y desde 1981 se pasó a la heptatlón con 100m vallas, lanzamiento, salto alto, 200m, salto largo, jabalina y 800m.  Existe un sistema de puntuación que da puntos en cada evento, y la ganadora es la mujer que acumule la mayor cantidad de puntos.  
+En 1984 se realizó la heptatlón por primera vez. En 1988 en los juegos de Seúl la heptatlón fue ganada por una de las estrellas de EU, Jackie Joyner-Kersee.  
+Se cuenta con los resultados de las 25 competidoras en cada una de las 7 disciplinas. Se desea explorar estos datos usando un análisis de componentes principales para explorar la estructura de las datos y evaluar de qué forma los puntajes derivados del análisis se pueden relacionar con los puntajes totales asignados con el sistema oficial de puntuación.
+
+\begin{center}
+\noindent\hrule
+\end{center}
+
+\subsubsection* {EJERCICIOS}
+
+1. Antes de llevar a cabo cualquier análisis note que un valor alto en un resultado no siempre significa algo mejor, por ejemplo en las carreras de 200m, 800m y vallas los resultados son tiempos y se sabe que el ganador es el que haga un tiempo menor, mientras que en los saltos o lanzamientos gana el que obtenga la mayor distancia.  Por esta razón es recomendable invertir algunas variables para que todas apunten en la misma dirección.  En este caso podemos invertir “vallas”, “car200” y “car800” restando al máximo valor el respectivo valor obtenido, por lo que el perdedor tendrá un cero y los demás tendrán valores positivos hasta un máximo que será el valor del ganador. Por ejemplo:  `base$vallas=max(base$vallas)-base$vallas`.
+
+
+```{r}
+load("Heptatlon.Rdata") 
+base$vallas=with(base,max(vallas)-vallas) 
+base$car200=with(base,max(car200)-car200) 
+base$car800=with(base,max(car800)-car800) 
+```
+
+\newpage
+
+2. Obtenga y grafique las correlaciones de las 7 variables que contienen los resultados de las disciplinas (sin tomar en cuenta el “puntaje”). Incluya el diagrama de dispersión y colores para las correlaciones.  Usa la función `corrgram` de la librería `corrgram`, indicando `lower.panel=panel.pts` para que ponga los diagramas de dispersión y `order=T` para que ordene las variables según la correlación.  Pruebe también con `upper.panel=panel.conf` para que ponga los intervalos de confianza para las correlaciones y`diag.panel=panel.density` para que grafique las densidades univariadas en la diagonal. También puede usar la función `corrplot` de la librería `corrplot` usando la matriz de correlaciones y las opciones `method="square"` y `type="lower"`
+
+```{r}
+round(cor(base[,-8]), 2) 
+```
+
+
+```{r}
+library(corrgram) 
+corrgram(base[,-8], lower.panel=panel.pts,order=T) 
+```
+
+
+```{r}
+corrgram(base[,-8], lower.panel=panel.pts, upper.panel=panel.conf, 
+         diag.panel=panel.density,order=T) 
+```
+
+
+```{r}
+library(corrplot) 
+corrplot(cor(base[,-8]), method = "square", type = "lower") 
+```
+
+
+
++ Lleve a cabo una discusión e investigue por qué hay deportes que pueden estar más correlacionados y alguno no lo esté tanto.
+
+3. Identifique un valor extremo usando los “leverage” a partir de la matriz $H=X(X^TX)^{-1}X^T$.
+Del curso de Regresión recuerde que los “leverage” se llaman “hatvalues” en R y el límite para detectar un valor extremo es 2 veces la media de ellos.  La función para obtener los "leverage" es `hat`.
+
+
+```{r}
+lev=hat(base[,-8]) 
+plot(lev) 
+lim=2*mean(lev) 
+abline(h=lim) 
+```
+
+
+4. Ahora se hace una nueva base eliminando la competidora de Papua Nueva Guinea (PNG), llámela “base1”. Para esto se puede utilizar la información de la fila donde se encuentra que es la 25.  Calcule nuevamente las correlaciones y observe los cambios.
+
+```{r}
+base1 = base[-25,] 
+base2=base1[,-8] 
+corrgram(base2, lower.panel=panel.pts, upper.panel=panel.conf, 
+         diag.panel=panel.density,order=T) 
+```
+
+
++ A partir de ahora use solo base1 puesto que el dato 25 distorsiona mucho las correlaciones
+
+5.	Obtenga el determinante de R (matriz de correlaciones de base1).  Use la función `det` para obtener el determinante.
+
+```{r}
+R=cor(base2) 
+det(R) 
+```
+
+
++	Lleve a cabo la prueba de esfericidad de Bartlett para determinar si vale la pena llevar a cabo un PCA.  Use la función `cortest.bartlett` de la librería `psych`.  Puede usar los datos o la matriz de correlaciones, pero en este caso debe indicar el tamaño de muestra en `n`.
+
+```{r}
+library(psych) 
+cortest.bartlett(R,n=nrow(base2)) 
+```
+
+
+```{r}
+cortest.bartlett(base2) 
+```
+
+
++	Evalúe el índice KMO con el mismo objetivo del punto anterior.  Use la función `KMO` de la librería `psych`.
+
+```{r}
+KMO(R)
+```
+
+
+\subsubsection* {ANALISIS CON MATRIZ DE COVARIANZAS}
+
+6.	Obtenga las variancias de las 7 variables y vea las diferencias que existen entre esas variancias. Además note que las variables tienen diferentes escalas por lo que más adelante convendrá estandarizar las variables, en cuyo caso se usará la matriz de correlaciones. Por ahora seguimos con las variables originales.
+
+```{r}
+v=apply(base2, 2,var) 
+round(v,3) 
+```
+
+
++ Obtenga la variabilidad total de las 7 variables originales.
+
+```{r}
+sum(v) 
+```
+
+
++ Obtenga la matriz de covarianzas (S). 
+
+```{r}
+S=var(base2) 
+round(S,2) 
+```
+
+
++ Obtenga la traza de S. Compárela con el resultado de la variabilidad total obtenido anteriormente.
+
+```{r}
+sum(diag(S)) 
+```
+
+ 
+7.	Haga la descomposición espectral de S usando: `espec=eigen(S)`.
+
+```{r}
+espec=eigen(S) 
+```
+
+
++	Observe los valores propios con `espec$val` y los vectores con `espec$vec`.
+
+```{r}
+lambda=espec$val 
+round(lambda,2) 
+```
+
+
+```{r}
+vec=espec$vec 
+round(vec,2) 
+```
+
+
+\newpage
+
+8.	Obtenga el primer componente principal usando el primer vector característico. Primero centre todas las variables sin estandarizarlas.  Para esto se puede usar scale indicando dentro de la función que use `scale=F` para que no divida entre la desviación estándar, de la siguiente forma: `scale(base2,scale=F)`. Lo anterior da todas las variables centradas y con ellas se pueden obtener los valores del primer componente llamado Z1.
+
+```{r}
+basec=scale(base2,scale=F) 
+Z1=basec%*%vec[,1] 
+Z1 
+```
+
+
++	Obtenga la variancia de Z1.  ¿Le parece familiar este número?
+
+```{r}
+var(Z1) 
+```
+
+
++	¿Qué porcentaje de la variabilidad total explica Z1?
+
+```{r}
+lambda[1]/sum(lambda)*100 
+```
+
+
++	Observe los coeficientes que usó para formar Z1 y explique cuáles variables tienen mayor peso en la conformación de esta nueva variable.  ¿Por qué sucede esto? ¿Es adecuado esto?
+
+```{r}
+round(vec[,1],2) 
+```
+
+
+9.	Lleve a cabo el análisis de componentes principales de forma automática con R usando la función `prcomp`. Guarde los resultados en un objeto llamado pca1: `pca1=prcomp(base2)`.
+
+
+```{r}
+pca1=prcomp(base2) 
+```
+
++	Para ver cuáles son los componentes de “pca1” use `names(pca1)` y luego llame una a uno esos componentes (por ejemplo, `pca1$sdev`, `pca1$rotation`, etc). 
+
+```{r}
+names(pca1) 
+```
+
+```{r}
+round(pca1$sdev,2) 
+```
+
+```{r}
+round(pca1$rotation,2) 
+```
+
+
++	Compare estos resultados con los obtenidos anteriormente, en particular vea que esta función devuelve las desviaciones estándar de los componentes y no las variancias, entonces eleve al cuadrado estas desviaciones y compárelas con los valores propios.
+
+```{r}
+round(pca1$sdev**2,2) 
+```
+
+```{r}
+round(lambda,2) 
+```
+
++	Use `summary(pca1)` para ver los porcentajes de variabilidad explicada por cada componente.
+
+```{r}
+summary(pca1) 
+```
+
+
+\subsubsection* {ANALISIS CON MATRIZ DE CORRELACIONES}
+
+10.	Tome las primera variable y estandarícela.  Para estandarizar una variable X puede hacerlo de dos formas:`(X-mean(X))/sd(X)` o `scale(X)`
+
+```{r}
+v1=scale(base2$vallas) 
+```
+
+
++ Obtenga la media y la varianza de la variable estandarizada y verifique que la media es 0 y la varianza es 1.
+
+```{r}
+mean(v1) 
+```
+
+
+```{r}
+var(v1) 
+```
+
+
++	Estandarice todas las variables. Para hacerlo de una sola vez, puede usar: `scale(base2)`.
+
+```{r}
+base3=scale(base2) 
+```
+
+
++ Verifique que todas las medias son 0 y las variancias son 1.
+
+```{r}
+round(apply(base3,2,mean),10) 
+```
+
+```{r}
+apply(base3,2,var) 
+```
+
+
+11.	Lleve a cabo el análisis de componentes principales con las variables estandarizadas.
+
++	Haga la descomposición espectral de la matriz de correlaciones y obtenga los valores propios.
+
+```{r}
+espec1=eigen(R) 
+lambda1=espec1$val 
+round(lambda1,2) 
+```
+
+```{r}
+S = var(base3)
+S1 = var(base2) # esro no es lo mismo que S
+R = cor(base2)
+```
+
++	Hágalo de forma automática con la función `prcomp`. Para indicar que se quieren estandarizar los datos use `scale=T` en la función `prcomp`. Obtenga los valores propios.
+
+```{r}
+pca1=prcomp(base2,scale=T) 
+lambda2=pca1$sdev**2 
+round(lambda2,2) 
+sum(lambda2)
+```
+
+
+
+
+
+12.	Determine qué porcentaje de variabilidad es explicada por los primeros dos componentes.
+
+```{r}
+summary(pca1) 
+```
+
+
+13.	Obtenga el primer vector propio y observe cuáles variables están contribuyendo a obtener este componente.
+
+```{r}
+a1=pca1$rot[,1] 
+round(a1,2) 
+```
+
+
+
+```{r}
+round(pca1$rot,2)
+```
+
+14.	Obtenga el primer componente manualmente usando las fórmulas adecuadas y también obténgalo extrayéndolo con `pca$x`.  Compare los resultados. Llame a este componente Z1a.
+
+```{r}
+Z1=base3%*%a1 
+Z1a=pca1$x[,1] 
+cbind(Z1,Z1a) 
+```
+
+
+\newpage
+
+15.	Obtenga la variancia Z1a y compárela con el primer valor propio. 
+```{r}
+var(Z1a) 
+```
+
+```{r}
+lambda1[1] 
+```
+
+
+
+16.	Puesto que los coeficientes para el primer componente son negativos, puede obtener una variable equivalente al multiplicar todo por -1. Obtenga Z1b y verifique que tiene la misma variancia que Z1a.
+
+```{r}
+Z1b=-Z1a 
+var(Z1b) 
+```
+
+
+
+```{r}
+Z1b=pca1$x[,2] 
+cbind(Z1,Z1a,Z1b) 
+```
+
+17.	Haga un biplot e interprételo. Use la función `biplot`.  Puede controlar el tamaño de las etiquetas con `cex`.
+
++	Trate de visualizar si hay algún agrupamiento de las atletas.
+
+```{r}
+biplot(pca1, cex=0.6)
+```
+
+
+```{r}
+# 1. Definir el nombre del individuo a resaltar
+target <- "Geremias (BRA)"  # o el índice: target <- 1
+
+# 2. Generar el biplot base atenuando los individuos en gris
+biplot(pca1, cex = 0.6, col = c("grey75", "firebrick3"))
+
+# 3. Extraer las coordenadas exactas de los individuos
+# NOTA: biplot() por defecto usa scale = 1, por lo que divide los scores por (sdev * sqrt(n))
+n <- nrow(pca1$x)
+lam <- pca1$sdev[1:2] * sqrt(n)
+coords <- t(t(pca1$x[, 1:2]) / lam)
+
+# 4. Superponer el punto y texto destacado
+# Círculo resaltado
+points(coords[target, 1], coords[target, 2], 
+       pch = 21, bg = "gold", col = "blue4", cex = 1.5, lwd = 2)
+
+# Nombre en negrita y color
+text(coords[target, 1], coords[target, 2], 
+     labels = target, 
+     col = "blue4", font = 2, cex = 0.8, pos = 3)
+```
+
+
+```{r}
+# Ajuste del PCA
+pca1 <- prcomp(USArrests, scale. = TRUE)
+
+
+```
+
+
++ Haga un biplot usando una variable categórica para los colores, por ejemplo, el continente al que pertenece la atleta.  Para hacer un biplot más elegante se puede usar la función `ggplot_pca` de la librería `AMR`. Lo mejor es hacer un nuevo data.frame llamado `data`, donde se pone la variable categórica en la primera columna, luego los nombres de las atletas en la segunda columna y después las variables que entran en el PCA.  Luego cargue la librería `dplyr` y corra el PCA con la función `pca` de la librería `AMR`, de la siguiente forma:
+
+````markdown
+pca2=data %>%
+  pca(vallas,saltoalto,tiro,car200,saltolargo,javalina,car800)
+````
+
+
+```{r}
+library(AMR) 
+library(dplyr) 
+data=data.frame(c("AM","EU","EU","EU","EU","EU","OC","AM","EU", 
+                  "EU","EU","EU","EU","EU","EU","AS","EU","AM", 
+                  "EU","EU","EU","AM","AS","AS"),row.names(base2),base2) 
+names(data)=c("Continente","Nombre",names(base2)) 
+pca2=data %>% 
+  pca(vallas,saltoalto,tiro,car200,saltolargo,javalina,car800)
+```
+
+```{r}
+ggplot_pca(pca2) 
+```
+
+
+
+18.	Haga un gráfico de sedimentación y sugiera un número de componentes. Puede usar `plot(pca$sdev^2)` o `plot(pca)`.  
+
+```{r}
+plot(pca1,type="l") 
+```
+
+
++	Decida si el porcentaje de variabilidad explicada por esa cantidad de componentes es adecuado.
+
+```{r}
+sum(lambda1[1:2])/length(lambda1) 
+```
+
+
++	Verifique si estos componentes cumplen los criterios 2 o 3.
+
+```{r}
+lambda1[1:2] 
+```
+
+
+19.	Reproduzca la matriz de correlaciones:
+
++	Usando todos los componentes.
+
+```{r}
+A=pca1$rot 
+L=diag(pca1$sdev**2) 
+R1=A%*%L%*%t(A) 
+round(R1,2) 
+```
+
+
+```{r}
+round(R,2) 
+```
+
+
+```{r}
+round(abs(R1-R),10) 
+```
+
+
++	Ahora con sólo dos componentes obtenga una predicción de R y vea las discrepancias. Para facilidad vea las discrepancias con solo un decimal. 
+
+```{r}
+A2=pca1$rot[,1:2] 
+L2=diag(lambda1[1:2]) 
+R2=A2%*%L2%*%t(A2) 
+round(R2-R,1) 
+```
+
+
++	Haga lo mismo con tres componentes y decida si vale la pena usar 3 componentes.
+
+```{r}
+A3=pca1$rot[,1:3] 
+L3=diag(lambda1[1:3]) 
+R3=A3%*%L3%*%t(A3) 
+round(R3-R,1) 
+```
+
+
+20.	Obtenga la correlación entre cada variable original y Z1a o Z1b (use los datos).
+
+
+```{r}
+cor(base2,Z1a) 
+```
+
+
++	Obtenga las correlaciones a partir del primer valor propio y el primer vector propio. Compare los resultados.
+
+```{r}
+a1*sqrt(lambda1[1]) 
+```
+
+
++	Observe los valores de Z1a y Z1b para comprender el significado del valor que obtuvo la atleta que tuvo el mejor rendimiento.
+
+```{r}
+cbind(Z1a,Z1b) 
+```
+
+
+21.	Realice una regresión usando los dos primeros componentes como predictores y el puntaje como respuesta.
+
+
+```{r}
+Z1=pca1$x[,1] 
+Z2=pca1$x[,2] 
+Y=base1$puntaje 
+mod=lm(Y~Z1+Z2) 
+summary(mod) 
+```
+
+
+ 
+
++	¿Cuál de los dos componentes está influyendo más en el puntaje final del atleta?
+
+El componente que más afecta es Z1, su probabilidad asociada es menor a 0.05 y su $\beta$ es considerable.
+
+```{r}
+step(mod) 
+```
+
+
++	¿Tiene alguna importancia el signo del coeficiente del Z1?
+
+No, ya que Z1 puede tomar valores tanto positivos como negativos entonces es algo que varía de persona a persona. 
+
++	Escriba la ecuación de regresión resultante en términos de las variables originales.
+
+
+$$\hat{y} = 6154.13-230.02(-0.45*vallas-0.31*\text{salto alto}-0.4*Tiro-0.43*car200-0.45*\text{salto largo}+0.24*javalina-0.3*car800)$$
+
+
+
+
+
+
+
+
+
+```{r}
+library(ggplot2)
+library(ggrepel)
+
+# 1. Definir el número de fila de la observación a resaltar
+idx <- 22   # <--- Cambia este número por el índice que desees
+
+# 2. Extraer datos del objeto PCA
+df_ind <- as.data.frame(pca1$x[, 1:2])
+df_ind$Atleta <- rownames(df_ind)
+df_ind$Destacado <- ifelse(seq_len(nrow(df_ind)) == idx, "Si", "No")
+
+df_var <- as.data.frame(pca1$rotation[, 1:2])
+df_var$Variable <- rownames(df_var)
+
+# Factor de escala para los vectores
+mult <- min(
+  (max(df_ind[, 1]) - min(df_ind[, 1])) / (max(df_var[, 1]) - min(df_var[, 1])),
+  (max(df_ind[, 2]) - min(df_ind[, 2])) / (max(df_var[, 2]) - min(df_var[, 2]))
+) * 0.7
+
+df_var$x_end <- df_var[, 1] * mult
+df_var$y_end <- df_var[, 2] * mult
+
+# 3. Biplot
+ggplot() +
+  geom_hline(yintercept = 0, linetype = "dotted", color = "grey40") +
+  geom_vline(yintercept = 0, linetype = "dotted", color = "grey40") +
+  
+  # Vectores (variables)
+  geom_segment(data = df_var, aes(x = 0, y = 0, xend = x_end, yend = y_end),
+               arrow = arrow(length = unit(0.2, "cm"), type = "closed"),
+               color = "firebrick3", linewidth = 0.7) +
+  geom_text_repel(data = df_var, aes(x = x_end, y = y_end, label = Variable),
+                  color = "firebrick4", fontface = "bold", size = 3.5) +
+  
+  # Observaciones normales
+  geom_point(data = subset(df_ind, Destacado == "No"), aes(x = PC1, y = PC2),
+             color = "grey60", size = 2.5) +
+  geom_text_repel(data = subset(df_ind, Destacado == "No"), aes(x = PC1, y = PC2, label = Atleta),
+                  color = "grey35", size = 3, max.overlaps = 25) +
+  
+  # Observación seleccionada por índice
+  geom_point(data = subset(df_ind, Destacado == "Si"), aes(x = PC1, y = PC2),
+             shape = 21, fill = "#1d4ed8", color = "#0f172a", size = 5.5, stroke = 2) +
+  geom_label_repel(data = subset(df_ind, Destacado == "Si"), aes(x = PC1, y = PC2, label = Atleta),
+                   color = "#0f172a", fontface = "bold", size = 4, fill = "white", nudge_y = 0.3) +
+  
+  theme_light() +
+  labs(
+    title = paste("Biplot ACP - Observación resaltada: Fila", idx, paste0("(", df_ind$Atleta[idx], ")")),
+    x = paste0("CP1 (", round(summary(pca1)$importance[2, 1] * 100, 1), "%)"),
+    y = paste0("CP2 (", round(summary(pca1)$importance[2, 2] * 100, 1), "%)")
+  )
+```
+
