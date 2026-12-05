@@ -1,0 +1,341 @@
+---
+title: "INTRODUCCION AL ANALISIS MULTIVARIADO"
+subtitle: "Lab. No.6 - Métodos basados en árboles"
+output:
+  html_document:
+    highlight: tango
+    theme: cerulean
+  pdf_document: default
+editor_options:
+  chunk_output_type: console
+---
+
+
+## ARBOLES DE DECISION
+  
+1. Cargue los paquetes `rpart`, `rattle` , `DT`, `adabag` y `randomForest`.
+
+```{r}
+library(rpart)
+library(rattle)
+library(DT)
+library(adabag)
+library(randomForest)
+```
+
+```{r}
+setwd("~/VI Ciclo statistics/Mineria y Multi/Lab6")
+```
+
+
+2. Cargue los datos de la base `Credit.Rdata`.  Vea la cantidad de filas y columnas de `base2`.
+
+```{r}
+load("Credit.Rdata")
+```
+
+
+3. Muestre 1000 registros usando la función `datatable`, de tal forma que aparezcan 10 registros a la vez, de la siguiente forma:
+
+````markdown
+datatable(head(base2,1000), options = list(pageLength = 10, scrollX = TRUE))
+````
+
+4. Divida el archivo de datos en dos: uno para entrenar llamado `train` (80%) y el otro para validación llamado `test` (20%).  Para reproducir los resultadas, use una semilla en 10, pero antes debe correr la siguiente instrucción una sola vez: `RNGkind(sample.kind = "Rounding")`.
+
+```{r}
+library(caret)
+part = createFolds(1:nrow(base2), k = 10)
+```
+
+
+```{r}
+test = base2[part[[1]],] #obtiene las filas de la primera paritición
+train = base2[-part[[1]],]
+```
+
+
+
+
+```{r}
+mod1 = rpart(cliente ~ ., method="class", data=train) 
+```
+
+
+```{r}
+eval = function(y, pred) {
+  confu = table(y, pred)
+  e = 1 - sum(diag(confu)) / sum(confu)
+  falsos = 1 - diag(confu) / apply(confu, 1, sum)
+  error = c(e, falsos) * 100
+  names(error) = c("e", "FP", "FN")
+  return(list(Matriz = confu, Error = error))
+}
+```
+
+
+```{r}
+pred=predict(mod1,newdata=test,type="class")
+eval(test$cliente,pred)
+
+pred[1]
+```
+
+
+
+```{r}
+ERRORES <- matrix(NA, nrow = 10, ncol = 3,
+                  dimnames = list(paste0("Fold", 1:10), c("e", "FP", "FN")))
+
+for (i in 1:10) {
+  test_i  <- base2[part[[i]], ]
+  train_i <- base2[-part[[i]], ]
+
+  mod  <- rpart(cliente ~ ., method = "class", data = train_i)
+  pred <- predict(mod, test_i, type = "class")
+
+  res <- eval(test_i$cliente, pred)
+  ERRORES[i, ] <- c(res$Error, res$FP, res$FN)
+}
+
+ERRORES
+colMeans(ERRORES)
+```
+
+
+
+```{r}
+library(rpart)
+library(caret)
+
+R <- 14 # número de repeticiones
+K <- 10   # número de folds
+
+ERRORES_REP <- matrix(NA, nrow = R, ncol = 3,
+                      dimnames = list(paste0("Rep", 1:R), c("e", "FP", "FN")))
+
+for (r in 1:R) {
+  part <- createFolds(base2$cliente, k = K)   # folds nuevos en cada repetición
+
+  ERRORES <- matrix(NA, nrow = K, ncol = 3,
+                    dimnames = list(paste0("Fold", 1:K), c("e", "FP", "FN")))
+
+  for (i in 1:K) {
+    test_i  <- base2[part[[i]], ]
+    train_i <- base2[-part[[i]], ]
+
+    mod  <- rpart(cliente ~ ., method = "class", data = train_i)
+    pred <- predict(mod, test_i, type = "class")
+
+    res <- eval(test_i$cliente, pred)
+    ERRORES[i, ] <- c(res$Error, res$FP, res$FN)
+  }
+
+  ERRORES_REP[r, ] <- colMeans(ERRORES)   # promedio de los K folds en esta repetición
+}
+
+ERRORES_REP
+colMeans(ERRORES_REP)        # error promedio final
+```
+
+
+
+
+```{r}
+# Validación cruzada K-fold para un maxdepth dado
+cv_rpart <- function(datos, part, maxdepth, cp = 0) {
+  K <- length(part)
+  ERRORES <- matrix(NA, nrow = K, ncol = 3,
+                    dimnames = list(paste0("Fold", 1:K), c("e", "FP", "FN")))
+
+  for (i in 1:K) {
+    test_i  <- datos[part[[i]], ]
+    train_i <- datos[-part[[i]], ]
+
+    mod <- rpart(cliente ~ ., method = "class", data = train_i,
+             maxdepth = d, cp = 0)
+    pred <- predict(mod, test_i, type = "class")
+
+    res <- eval(test_i$cliente, pred)
+    ERRORES[i, ] <- c(res$Error, res$FP, res$FN)
+  }
+  colMeans(ERRORES)
+}
+
+
+part <- createFolds(base2$cliente, k = 10)
+
+profundidades <- 5:30
+RESULTADOS <- t(sapply(profundidades, function(d) cv_rpart(base2, part, d)))
+rownames(RESULTADOS) <- paste0("maxdepth=", profundidades)
+
+RESULTADOS
+profundidades[which.min(RESULTADOS[, "e"])]   # maxdepth con menor error
+
+plot(profundidades, RESULTADOS[, "e"], type = "b",
+     xlab = "maxdepth", ylab = "Error de validación cruzada")
+```
+
+
+
+5. Obtenga las dimensiones de la base de entrenamiento y de la base de validación.
+
+
+
+```{r}
+x11()
+fancyRpartPlot(mod1 , palettes=c("Greens", "Reds"))
+```
+
+```{r}
+prop.table(table(train$cliente))
+```
+
+
+```{r}
+prop.table(table(train$antig_laboral < 2.5))
+```
+
+
+```{r}
+library(dplyr)
+```
+
+```{r}
+train2 <- train %>%
+  filter(antig_laboral < 2.5,
+         trabajo %in% c("asalariado", "otros"),
+         monto_financiado < 0.7)   # usar el corte exacto del modelo
+
+prop.table(table(train2$cliente))
+table(train2$cliente)
+```
+
+
+6. Use la función `rpart` para generar el árbol con parámetros por defecto. Use todas las variables de la base de entrenamiento como predictores y cliente como respuesta. 
+
+````markdown
+mod1 = rpart(cliente ~ ., method="class", data=train) 
+````
+7. Obtenga una representación gráfica del árbol de decisión con la función `fancyRpartPlot`. Escoja los colores con `palettes`:
+
+````markdown
+fancyRpartPlot(mod1 , palettes=c("Greens", "Reds"))
+````
+
++ Cuántos nodos terminales tiene este árbol?
+
+
++ Cuál es la profundidad de este árbol?
+
++ Cuántos individuos hay en el nodo terminal de la izquierda?  Haga una base que seleccione a todos los individuos de ese nodo y vea cuántos elementos tiene. Luego saque el porcentaje que representa esa cantidad del número de individuos de la base de entrenamiento.  Compare ese porcentaje con el que da el nodo.
+
++ Obtenga la proporción de buenos que hay en ese nodo a partir de la bae que hizo anteriormente.  Compare con lo que dice en el nodo.
+
+8. Haga la clasificación manualmente del primer registro de la base de validación. Observe si el árbol lo clasifica como bueno o malo y compárelo con la clasificación real de esta persona.  
+
+9.  Haga la clasificación de todos los registros de la base de predicción usando la función `predict` con `newdata=test` y `type="class"`.  Ponga los resultados en una base nueva. Verifique que la primera persona es clasificada como "bueno".
+
+10.  Agregue la clasificación obtenida para los registros como una nueva colmuna de la base de predicción.
+
+11. Haga una tabla para comparar la clasificación original con la obtenida mediante el árbol.
+
+12. Haga nuevamente un árbol cambiando algunos parámetros:
+
+* Número mínimo de observaciones para que un nodo se pueda dividir: $minsplit = 5\% * 3556 = 177$. 
+
+* Número mínimo de observaciones que debe tener un nodo para ser considerado como terminal: $minbucket = 2\% * 3556 = 71$.
+
+* Profundidad máxima del árbol (con el nodo raíz contabilizado como 0): $maxdepth = 6$. 
+
+* Parámetro de complejidad: $cp = 0.004$.
+
+13. Obtenga la representación gráfica.
+
++ ¿Cuántos nodos termiales tiene este árbol?
+
++ Cuál es la profundidad de este árbol?
+
+
+14. Obtenga manualmente la clasificación del registro 164 de la base de validación.  Hágalo con el árbol original y con el segundo árbol. Compare los resultados.
+
++ Haga la clasificación automática para encontrar en qué clase se clasificó este individuo.
+
+15. Obtenga nuevamente la clasificación de todos los registros de la base de predicción y haga nuevamente la tabla cruzada.
+
+16. Para ilustrar el uso de variables ordinales, se va a usar la variable **vivienda** sin declararla como ordinal y luego se declarará como ordinal.  Haga un árbol usando como predictores **vivienda** y **antig_laboral**.  Muestre el árbol.
+
+17. Declare la variable vivienda como ordinal de la siguiente forma:
+
+````markdown
+factor(train$vivienda2, ordered = TRUE, levels = c("padres","alquilada","propia", "contrato privado","otros")
+````
+
+18. Obtenga el árbol nuevamente y compárelo con el anterior.
+
++ Elimine la variable vivienda2 de train para futuros ejercicios.
+
+## BAGGING
+
+19. Usando la misma base de entrenamiento (train) se realizará una agregación de bootstrap para predecir el tipo de cliente usando árboles de decisión.
+
++ Haga un modelo clasificación de train, usando la función `bagging` de la librería `adabag`.  Indique `method = "class"` y `mfinal = 19`, este es el número de muestras de bootstrap que se usarán para construir los árboles de decisión.
+
+20. Extraiga el primer árbol generado con `mod5$trees[[1]]`.  
+
++ Use ese árbol para hacer la clasificación de los clientes de la base de validación con `predict(mod5$trees[[1]],test,type="class")`.
+
++ Use cada árbol para hacer la clasificación de los clientes de la base de validación.  Almacene las predicciones en una matriz con 19 columnas.
+
++ Vea en qué clase se clasificó el segundo cliente en los 19 árboles.
+
++ Encuentre la moda de los 19 árboles para cada cliente.  Use la función `mlv` de la librería `modeest`. Puede usar esta función dentro de un `apply` por filas (indicando 1).
+
+21. Obtenga la clasificación automática de los clientes de la base de validación con la función `predict`, indicando al final `$class`.  Compare los resultados con los obtenidos en el punto anterior.
+
++ Haga la tabla de confusión.
+
+## BOSQUES ALEATORIOS
+
+22. Usando de entrenamiento (train) se realizará un bosque aleatorio para predecir el tipo de cliente.
+
+```{r}
+suppressMessages(library(randomForest))
+mod6=randomForest(cliente ~ ., method="class", data=train, ntree = 100)
+mod6$err.rate
+```
+
+
++ Haga un modelo clasificación de train, usando la función `randomForest` de la librería `randomForest`.  Indique `method = "class"` y `ntree = 100`, este es el número de árboles de decisión. El número de variables que se usa en cada árbol está determinado por el parámetro `mtry`. Se usa el default para `mtry = sqrt(p)`, donde p es el número de variables usadas en general.
+
+23. Obtenga la clasificación automática de todos los clientes de test con la función `predict`. 
+
++ Haga la tabla de confusión.
+
+## POTENCIACION (BOOSTING)
+
+24. Usando de entrenamiento (train) se aplicará el algoritmo de potenciación para predecir el tipo de cliente.
+
++ Haga un modelo clasificación de train, usando la función `boosting` de la librería `adabag`.  Indique `boos = TRUE` y `mfinal = 50`, este es el número de árboles de decisión o número de iteraciones. 
+
+25. Obtenga la clasificación automática de todos los clientes de test con la función `predict` indicando `$class`  
+
++ Haga la tabla de confusión.
+
+26. Verifique la forma en que la función está dando peso a cada árbol. Primero obtenga los pesos de cada árbol ($\alpha_j$) con `mod7$weights`.
+
++ Use el `predict` de cada árbol con la base de validación de esta forma:  `predict(mod7$trees[[1]],test)[,2]>0.5`.  Se usa la segunda columna porque en ella están las probabilidades de "malo" que en este caso es el éxito.
+
++ Use cada árbol para hacer la clasificación de los clientes de la base de validación.  Almacene las predicciones en una matriz con 50 columnas llamada `tab`.
+
++ Convierta los resultados de la clasificaicón: FALSE en -1 y TRUE en 1 y llámelo `tab1`.
+
++ Observe cómo ha sido clasificado el primer cliente de la base de validación en los 50 árboles.
+
++ Multiplique la primera fila de `tab1` por el vector de pesos.
+
++ Clasifique al cliente como "bueno" si ese resultado es negativo y como "malo" si es positivo.
+
++ Multiplique toda la matriz `tab1` por el vector de pesos y clasifique los clientes usando el mismo criterio.
+
++ Compare esta clasificación con la obtenida anteriormente de forma automática.

@@ -1,0 +1,205 @@
+---
+title: "ROC para logística"
+output: html_document
+date: ""
+editor_options: 
+  chunk_output_type: console
+---
+
+
+### Ejemplo curva ROC para datos de cráneos (solo dos categorías)
+Utilizamos como ejemplo los datos de cráneos del laboratorio, donde el interés está en el tipo 2.
+
+```{r}
+load("Tibet.Rdata")
+```
+
+
+```{r}
+base$tipo=factor(base$tipo)
+mod3=glm(tipo~.,data=base,family = binomial)
+contrasts(base$tipo)
+
+
+froc=function(umbral){
+  pr=predict(mod3,type="response")>umbral
+  confu=table(base$tipo,pr)
+  FP=confu[1,2]/sum(confu[1,])
+  PP=confu[2,2]/sum(confu[2,])
+  return(c(FP,PP))
+}
+
+pr3=predict(mod3,type="response")
+umbrales=sort(pr3)
+dfu=matrix(nrow = length(umbrales)-1,ncol=2)
+for (i in 1:(length(umbrales)-1)){
+  dfu[i,]=froc(umbrales[i])
+}
+cbind(round(umbrales[-length(umbrales)],5),dfu)
+dfu=rbind(c(1,1),dfu,c(0,0))
+
+plot(dfu[,1],dfu[,2],type="l",xlim=c(0,1),ylim=c(0,1),
+     xlab="Falsos positivos",ylab="Precision positiva")
+abline(0,1)
+
+
+```
+
+De forma automática se puede obtener con varios paquetes en R, por ejemplo:
+
+```{r}
+library(ROSE)
+rc2=roc.curve(base$tipo, pr3,main="ROC curve")
+cbind(rc2$false.positive.rate,rc2$true.positive.rate)
+plot(rc2$false.positive.rate,rc2$true.positive.rate,type="l")
+
+library(ROCR)
+rocplot <- function(pred ,truth , ...) {
+  predob <- prediction(pred , truth)
+  perf <- performance(predob , "tpr", "fpr")
+  plot(perf , ...)
+}
+
+rocplot(pr3,base$tipo)
+
+```
+
+
+### Ejemplo para variable respuesta con 3 categorías 
+Si se tiene un caso con 3 categorías se puede obtener el valor de AUC con multiclass.roc, que corresponde a un valor combinado de todas las áreas bajo la curva:
+
+```{r}
+library(caret)
+library(nnet)
+load("iris.Rdata")
+#s = sample(1:150,75)
+s   = createFolds(base$especie, k = 10)
+test  = base[s[[1]], ]                  # Fold i como prueba
+train = base[-s[[1]], ]    
+mn.net = multinom(especie ~ ., train)
+pred  = predict(mn.net, newdata=test, type="prob")
+head(pred)
+library(pROC)
+a = multiclass.roc(test$especie, pred)
+a$auc
+```
+
+
+```{r}
+library(caret)
+library(nnet)
+library(pROC)
+
+load("iris.Rdata")
+
+s <- createFolds(base$especie, k = 10)
+K <- length(s)
+
+AUC  <- numeric(K)
+names(AUC) <- paste0("Fold", 1:K)
+PROB <- matrix(NA, nrow(base), nlevels(base$especie),
+               dimnames = list(NULL, levels(base$especie)))   # probabilidades fuera de muestra
+
+for (i in 1:K) {
+  test  <- base[s[[i]], ]
+  train <- base[-s[[i]], ]
+
+  mn.net <- multinom(especie ~ ancho.sep, data = train)
+  pred   <- predict(mn.net, newdata = test, type = "prob")
+
+  AUC[i] <- multiclass.roc(test$especie, pred)$auc
+  PROB[s[[i]], ] <- pred          # se guardan para las curvas ROC
+}
+
+round(AUC, 4)
+mean(AUC)   # AUC promedio de los 10 folds
+```
+
+```{r}
+library(rpart)
+library(rattle)
+```
+
+
+```{r}
+mod1 = rpart(especie ~ ., method="class", data=base)
+x11()
+fancyRpartPlot(mod1 , palettes=c("Greens", "Reds"))
+```
+
+```{r}
+pred2 = predict(mod1, newdata = base, type = "prob")
+multiclass.roc(base$especie, pred2)$auc
+```
+
+```{r}
+s <- createFolds(base$especie, k = 10)
+K <- length(s)
+
+AUC  <- numeric(K)
+names(AUC) <- paste0("Fold", 1:K)
+PROB <- matrix(NA, nrow(base), nlevels(base$especie),
+               dimnames = list(NULL, levels(base$especie)))   # probabilidades fuera de muestra
+
+for (i in 1:K) {
+  test  <- base[s[[i]], ]
+  train <- base[-s[[i]], ]
+
+  mn.net <- rpart(especie ~ ., method="class", data=train)
+  pred   <- predict(mod1, newdata = test, type = "prob")
+
+  AUC[i] <- multiclass.roc(test$especie, pred)$auc
+  PROB[s[[i]], ] <- pred          # se guardan para las curvas ROC
+}
+
+round(AUC, 4)
+mean(AUC)   #
+```
+
+
+Se puede ver las curvas ROC para cada categoría, tomando cada una versus el resto de categorías:
+
+```{r}
+clases = levels(test$Species)
+
+roc.list <- lapply(clases, function(clase) {
+  roc(
+    response = as.integer(test$Species == clase),
+    predictor = pred[, clase],
+    levels = c(0, 1),
+    direction = "<",
+    quiet = TRUE
+  )
+})
+
+names(roc.list) <- clases
+roc.list
+
+# AUC para cada categoría
+auc.clases <- sapply(roc.list, function(x) {
+  as.numeric(auc(x))
+})
+
+round(auc.clases, 4)
+mean(auc.clases)
+
+# Curvas
+plot(roc.list[[1]], col = "red", lwd = 2,
+     legacy.axes = TRUE,
+     main = "ROC curves: One-vs-Rest")
+
+plot(roc.list[[2]], col = "blue",
+     lwd = 2, add = TRUE)
+
+plot(roc.list[[3]], col = "darkgreen",
+     lwd = 2, add = TRUE)
+
+abline(a = 0, b = 1, lty = 2, col = "gray")
+
+legend("bottomright",
+       legend = paste0(clases, " (AUC = ",
+                       round(auc.clases, 3), ")"),
+       col = c("red", "blue", "darkgreen"),
+       lwd = 2, cex = 0.8)
+```
+
